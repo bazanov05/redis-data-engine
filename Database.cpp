@@ -1,9 +1,13 @@
 #include "Database.hpp"
 
+
+// sets a new value to our key
 void Database::set(const std::string& key, const std::string& value){
     this -> db[key] = value;
 }
 
+
+// gets the value, if the key exists, otherwise returns empty string
 std::string Database::get(const std::string& key) const{
     auto item = this -> db.find(key);
 
@@ -14,6 +18,8 @@ std::string Database::get(const std::string& key) const{
     return "";
 }
 
+
+// returns 1, if the key was deleted, otherwise - 0
 bool Database::del(const std::string& key){
     // erase() returns the num of keys, which were erased
     bool is_erased = this -> db.erase(key);
@@ -21,6 +27,8 @@ bool Database::del(const std::string& key){
     return is_erased;
 }
 
+
+// checks if the key exists in db
 bool Database::exists(const std::string& key) const{
     auto item = this -> db.find(key);
 
@@ -31,6 +39,10 @@ bool Database::exists(const std::string& key) const{
     return false;
 }
 
+
+// if the key is not in db - adds it to db with value of 1
+// if the value is int - increments it and returns incr value
+// if value is not int - thorws runtime_error
 long long Database::incr(const std::string& key){
     auto elem = this -> db.find(key);
 
