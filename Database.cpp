@@ -69,3 +69,15 @@ long long Database::incr(const std::string& key){
         throw std::runtime_error("not an int");
     }
 }
+
+
+// returns a vector containing all keys present in the database
+std::vector<std::string> Database::keys(void) const{
+    std::vector<std::string> result(this -> db.size());
+
+    for(const auto& elem : this -> db){
+        result.push_back(elem.first);
+    }
+
+    return result;
+}
