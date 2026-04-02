@@ -2,7 +2,7 @@
 #include <unordered_map>
 #include <string>
 #include <stdexcept>
-
+#include <vector>
 
 class Database{
     private:
@@ -14,4 +14,5 @@ class Database{
     bool del(const std::string& key);
     bool exists(const std::string& key) const;
     long long incr(const std::string& key);
+    std::vector<std::string> keys(void) const;
 };
