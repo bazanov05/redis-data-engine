@@ -87,6 +87,30 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "keys" || cmd == "KEYS"){
+        if(command.size() != 2){
+            return "-ERR wrong number of arguments for 'keys' command\r\n";
+        }
+
+        if(command[1] != "*"){
+            return "-ERR 'keys' command requires '*'\r\n";
+        }
+
+        std::vector<std::string> result = this -> db.keys();
+
+        // response starts with the number of keys
+        std::string response = "*" + std::to_string(result.size()) + "\r\n";
+
+        for(const auto& key : result){
+
+            // for each key we add his size and key
+            response += "$" + std::to_string(key.length()) + "\r\n" + key + "\r\n";
+        }
+
+        return response;
+
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
