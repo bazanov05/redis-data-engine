@@ -7,13 +7,24 @@ void Database::set(const std::string& key, const std::string& value){
 }
 
 
-// gets the value, if the key exists, otherwise returns empty string
-std::string Database::get(const std::string& key) const{
+// Retrieves the value for a given key if it exists and hasn't expired.
+// If the key has expired, it is erased from the database.
+// Returns the value string, or an empty string if not found or expired.
+std::string Database::get(const std::string& key){
     auto item = this -> db.find(key);
 
     // If the iterator hasn't reached the end of the map, it means it found a key
     if(item != this -> db.end()){
-        return item -> second;
+
+        // if there is no limit or limit is not reached - we can return value
+        if(!item -> second.has_expiration || item -> second.expires_at > std::chrono::steady_clock::now()){
+            return item -> second.value;
+        }
+
+        // if the limit is reached - erase key from db
+        else{
+            db.erase(item);
+        }
     }
     return "";
 }

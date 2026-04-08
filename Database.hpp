@@ -21,7 +21,7 @@ class Database{
 
     public:
     void set(const std::string& key, const std::string& value);
-    std::string get(const std::string& key) const;
+    std::string get(const std::string& key);
     bool del(const std::string& key);
     bool exists(const std::string& key) const;
     long long incr(const std::string& key);
