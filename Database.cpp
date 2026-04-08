@@ -73,7 +73,10 @@ long long Database::incr(const std::string& key){
 
 // returns a vector containing all keys present in the database
 std::vector<std::string> Database::keys(void) const{
-    std::vector<std::string> result(this -> db.size());
+    std::vector<std::string> result;
+
+    // reserve as much space as there is in db
+    result.reserve(this -> db.size());
 
     for(const auto& elem : this -> db){
         result.push_back(elem.first);
