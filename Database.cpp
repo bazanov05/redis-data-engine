@@ -40,13 +40,23 @@ bool Database::del(const std::string& key){
 }
 
 
-// checks if the key exists in db
-bool Database::exists(const std::string& key) const{
+// Returns true if the key exists and has not expired.
+// Performs lazy expiration: if a key is found but expired, it is erased.
+bool Database::exists(const std::string& key){
     auto item = this -> db.find(key);
 
-    // return true if the key exists in db
+    // check if the key is in db
     if(item != db.end()){
-        return true;
+
+        // if key has no time limit or has not reached it - return true
+        if(!item -> second.has_expiration || item -> second.expires_at > std::chrono::steady_clock::now()){
+            return true;
+        }
+
+        // if key is expired - erase it
+        else{
+            db.erase(item);
+        }
     }
     return false;
 }
