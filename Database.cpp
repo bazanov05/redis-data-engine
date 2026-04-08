@@ -1,9 +1,10 @@
 #include "Database.hpp"
 
 
-// sets a new value to our key
-void Database::set(const std::string& key, const std::string& value){
-    this -> db[key] = value;
+// Sets a new value for the key and clears any existing expiration time (TTL)
+void Database::set(const std::string& key, const std::string& value) {
+    // Overwriting with a new DbValue ensures that has_expiration resets to false
+    this->db[key] = {value, false, {}};
 }
 
 
