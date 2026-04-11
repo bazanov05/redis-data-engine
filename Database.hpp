@@ -25,5 +25,5 @@ class Database{
     bool del(const std::string& key);
     bool exists(const std::string& key);
     long long incr(const std::string& key);
-    std::vector<std::string> keys(void) const;
+    std::vector<std::string> keys(void);
 };

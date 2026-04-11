@@ -101,14 +101,24 @@ long long Database::incr(const std::string& key){
 
 
 // returns a vector containing all keys present in the database
-std::vector<std::string> Database::keys(void) const{
+// removes expired keys during iteration
+std::vector<std::string> Database::keys(void){
     std::vector<std::string> result;
 
     // reserve as much space as there is in db
     result.reserve(this -> db.size());
 
-    for(const auto& elem : this -> db){
-        result.push_back(elem.first);
+    auto elem = this -> db.begin();
+
+    while(elem != this -> db.end()){
+        if(elem -> second.has_expiration && elem -> second.expires_at <= std::chrono::steady_clock::now()){
+            // erase returns the iterator to the next element
+            elem = this -> db.erase(elem);
+        }
+        else{
+            result.push_back(elem -> first);
+            elem++;
+        }
     }
 
     return result;
