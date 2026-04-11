@@ -63,31 +63,38 @@ bool Database::exists(const std::string& key){
 
 
 // if the key is not in db - adds it to db with value of 1
-// if the value is int - increments it and returns incr value
-// if value is not int - thorws runtime_error
+// if the key is in db and has expired - adds it to db with val of 1 and without expiration time
+// otherwise tries to convert value to long long and increments it
+// otherwise throws runtime_error if value is not convertable
 long long Database::incr(const std::string& key){
     auto elem = this -> db.find(key);
 
-    // if key is not found, add it to db with value of 1
+    if(elem != this -> db.end()){
+
+        // if key has expired - erase it and put iterator to the end of db
+        if(elem -> second.has_expiration && elem -> second.expires_at <= std::chrono::steady_clock::now()){
+            this -> db.erase(elem);
+            elem = this -> db.end();
+        }
+    }
+
+    // if key was not found or was erased - add it to db with value 1 and with no exparation time
     if(elem == this -> db.end()){
         set(key, "1");
         return 1;
     }
 
-    // if the key is found and is convertable to long long
-    // increase it and return
     try{
-        // std::stoll() to convert string to long long
-        long long elem_value = std::stoll(elem -> second);
-        set(key, std::to_string(++elem_value));
+
+        // try to convert value to long long
+        long long elem_value = std::stoll(elem -> second.value);
+        elem_value++;   // increment it
+
+        // set a new value but save the ttl
+        elem -> second.value = std::to_string(elem_value);
         return elem_value;
     }
-
-    // throw an error if we catch an error
-    catch(std::out_of_range&){
-        throw std::runtime_error("not an int");
-    }
-    catch(std::invalid_argument&){
+    catch (const std::exception&) {
         throw std::runtime_error("not an int");
     }
 }
