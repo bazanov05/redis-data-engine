@@ -123,3 +123,30 @@ std::vector<std::string> Database::keys(void){
 
     return result;
 }
+// returns the remaining time to live (TTL) of a key in seconds.
+// returns "-2" if the key does not exist or has expired (lazy deletion).
+// returns "-1" if the key exists but has no associated expiration time.
+// otherwise, returns the number of seconds until the key expires.
+std::string Database::ttl(const std::string& key){
+    auto elem = this -> db.find(key);
+
+    // if the key is not found - return "-2"
+    if(elem == this -> db.end()){
+        return "-2";
+    }
+
+    if(elem -> second.has_expiration){
+        auto now = std::chrono::steady_clock::now();
+        if(elem -> second.expires_at <= now){
+            this -> db.erase(elem); // lazy expiration for the key
+            return "-2";    // return "-2" if the key has expired
+        }
+
+        auto duration = elem -> second.expires_at - now;
+        auto seconds = std::chrono::duration_cast<std::chrono::seconds>(duration).count();
+
+        return std::to_string(seconds); // return remaining time
+    }
+
+    return "-1";    // return "-1" if the key has no expiration time
+}
