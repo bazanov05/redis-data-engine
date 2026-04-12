@@ -27,4 +27,5 @@ class Database{
     long long incr(const std::string& key);
     std::vector<std::string> keys(void);
     std::string ttl(const std::string& key);
+    bool expire(const std::string& key, long long seconds);
 };

@@ -150,3 +150,22 @@ std::string Database::ttl(const std::string& key){
 
     return "-1";    // return "-1" if the key has no expiration time
 }
+
+// sets a time to live (TTL) for a specific key
+// if the key exists and is not expired, sets the expiration time and returns true
+// if the key does not exist or has already expired, returns false
+bool Database::expire(const std::string& key, long long seconds){
+    auto elem = this -> db.find(key);
+
+    if(elem == this -> db.end()) return false;
+
+    if (elem->second.has_expiration && elem->second.expires_at <= std::chrono::steady_clock::now()) {
+        this->db.erase(elem);
+        return false;
+    }
+
+    elem -> second.has_expiration = true;
+    elem -> second.expires_at = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
+
+    return true;
+}
