@@ -127,6 +127,30 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         return ":" + this -> db.ttl(key) + "\r\n";
     }
 
+    if(cmd == "expire" || cmd == "EXPIRE"){
+        // validate arguments: EXPIRE key seconds
+        if(command.size() != 3){
+            return "-ERR wrong number of arguments for 'expire' command\r\n";
+        }
+        std::string key = command[1];
+
+        try{
+            // convert string duration to long long
+            long long seconds = std::stoll(command[2]);
+            bool was_added_to_db = this -> db.expire(key, seconds); // update db and return status
+
+            // return RESP format: 1 - success, 0 - failed
+            return ":" + std::to_string(was_added_to_db) + "\r\n";
+        }
+        catch(std::invalid_argument){
+            return "-ERR value is not an integer\r\n";
+        }
+        catch(std::out_of_range){
+            return "-ERR number is too big for long long\r\n";
+        }
+
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
