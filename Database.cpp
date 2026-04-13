@@ -3,6 +3,10 @@
 
 // Sets a new value for the key and clears any existing expiration time (TTL)
 void Database::set(const std::string& key, const std::string& value) {
+    // tool which closes the lock
+    // prevents deadlocks as it is destroyed even in exceptions
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
     // Overwriting with a new DbValue ensures that has_expiration resets to false
     this->db[key] = {value, false, {}};
 }
@@ -12,6 +16,8 @@ void Database::set(const std::string& key, const std::string& value) {
 // If the key has expired, it is erased from the database.
 // Returns the value string, or an empty string if not found or expired.
 std::string Database::get(const std::string& key){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
     auto item = this -> db.find(key);
 
     // If the iterator hasn't reached the end of the map, it means it found a key
@@ -33,6 +39,8 @@ std::string Database::get(const std::string& key){
 
 // returns 1, if the key was deleted, otherwise - 0
 bool Database::del(const std::string& key){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
     // erase() returns the num of keys, which were erased
     bool is_erased = this -> db.erase(key);
 
@@ -43,6 +51,8 @@ bool Database::del(const std::string& key){
 // Returns true if the key exists and has not expired.
 // Performs lazy expiration: if a key is found but expired, it is erased.
 bool Database::exists(const std::string& key){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
     auto item = this -> db.find(key);
 
     // check if the key is in db
@@ -67,6 +77,8 @@ bool Database::exists(const std::string& key){
 // otherwise tries to convert value to long long and increments it
 // otherwise throws runtime_error if value is not convertable
 long long Database::incr(const std::string& key){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
     auto elem = this -> db.find(key);
 
     if(elem != this -> db.end()){
@@ -80,7 +92,7 @@ long long Database::incr(const std::string& key){
 
     // if key was not found or was erased - add it to db with value 1 and with no exparation time
     if(elem == this -> db.end()){
-        set(key, "1");
+        this->db[key] = {"1", false, {}};
         return 1;
     }
 
@@ -103,6 +115,8 @@ long long Database::incr(const std::string& key){
 // returns a vector containing all keys present in the database
 // removes expired keys during iteration
 std::vector<std::string> Database::keys(void){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
     std::vector<std::string> result;
 
     // reserve as much space as there is in db
@@ -128,6 +142,8 @@ std::vector<std::string> Database::keys(void){
 // returns "-1" if the key exists but has no associated expiration time.
 // otherwise, returns the number of seconds until the key expires.
 std::string Database::ttl(const std::string& key){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
     auto elem = this -> db.find(key);
 
     // if the key is not found - return "-2"
@@ -155,6 +171,8 @@ std::string Database::ttl(const std::string& key){
 // if the key exists and is not expired, sets the expiration time and returns true
 // if the key does not exist or has already expired, returns false
 bool Database::expire(const std::string& key, long long seconds){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
     auto elem = this -> db.find(key);
 
     if(elem == this -> db.end()) return false;
