@@ -111,6 +111,22 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
 
     }
 
+    if(cmd == "ttl" || cmd == "TTL"){
+        if(command.size() != 2){
+            return "-ERR wrong number of arguments for 'ttl' command\r\n";
+        }
+
+        std::string key = command[1];
+        if (key.empty()) {
+            return "-ERR 'ttl' command requires a non-empty key\r\n";
+        }
+
+        // return how many seconds are left
+        // -2 means that key does not exist or has been expired
+        // -1 means key has no expiraton time
+        return ":" + this -> db.ttl(key) + "\r\n";
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
