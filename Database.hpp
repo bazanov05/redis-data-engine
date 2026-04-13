@@ -4,6 +4,8 @@
 #include <stdexcept>
 #include <vector>
 #include <chrono>
+#include <mutex>    // to protect shared data from synchronous access by multiple threads
+
 
 // struct which describes value in our db
 // taking into account TTL(time to live) keys
@@ -18,6 +20,11 @@ struct DbValue{
 class Database{
     private:
     std::unordered_map<std::string, DbValue> db;
+
+    // acts as a lock for the 'db' map
+    // it prevents race conditions by ensuring that the main server thread
+    // and the background cleanup thread cannot modify the map at the same time
+    std::mutex db_mutex;
 
     public:
     void set(const std::string& key, const std::string& value);
