@@ -187,3 +187,19 @@ bool Database::expire(const std::string& key, long long seconds){
 
     return true;
 }
+
+Database::Database(void){
+    this -> background_thread = std::thread(&Database::background_cleanup, this);
+}
+
+Database::~Database(void){
+    this -> should_stop = true; // sygnal for thread to stop
+
+    // if thread was activated and still lives in memory
+    // wait until it ends his loop and destroy it
+    if(this->background_thread.joinable()){
+
+        // wait for background thread to end his loop
+        this->background_thread.join();
+    }
+}

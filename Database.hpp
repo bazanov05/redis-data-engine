@@ -40,5 +40,6 @@ class Database{
     std::vector<std::string> keys(void);
     std::string ttl(const std::string& key);
     bool expire(const std::string& key, long long seconds);
-    ~Database();
+    Database(void);
+    ~Database(void);
 };
