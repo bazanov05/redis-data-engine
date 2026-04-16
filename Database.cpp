@@ -190,6 +190,7 @@ bool Database::expire(const std::string& key, long long seconds){
 
 Database::Database(void){
     this -> background_thread = std::thread(&Database::background_cleanup, this);
+    this -> last_it = this -> db.begin();
 }
 
 Database::~Database(void){
