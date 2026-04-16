@@ -6,7 +6,7 @@
 #include <chrono>
 #include <mutex>    // to protect shared data from synchronous access by multiple threads
 #include <thread>   // to add background thread which will clean up expired keys
-
+#include <algorithm>
 
 // struct which describes value in our db
 // taking into account TTL(time to live) keys
@@ -25,7 +25,7 @@ class Database{
     bool should_stop = false;   // condition on which clean up thread will stop his work
     std::thread background_thread;
     void background_cleanup(void);  // private function which will provide a cleanup of expired keys
-    std::unordered_map<std::string, DbValue>::iterator last_it; // last iterator, which was checked in background_cleap()
+    std::size_t current_bucket; // current bucket in hash map, where our cleanup thread was cleaning lately
     // acts as a lock for the 'db' map
     // it prevents race conditions by ensuring that the main server thread
     // and the background cleanup thread cannot modify the map at the same time
