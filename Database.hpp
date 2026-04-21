@@ -7,13 +7,28 @@
 #include <mutex>    // to protect shared data from synchronous access by multiple threads
 #include <thread>   // to add background thread which will clean up expired keys
 #include <algorithm>
+#include <variant>
+#include <deque>
+
+
+// class, which contains allowed options for data type of value
+enum class DataType{
+    String,
+    List
+};
+
 
 // struct which describes value in our db
 // taking into account TTL(time to live) keys
 // not every key has expiration time - trace this with bool value
 // describe time with chrono module
+// has label to tell which data type it contains
 struct DbValue{
-    std::string value;
+    std::variant<
+        std::string,
+        std::deque<std::string>
+    > value;            // our db can contain various data types
+    DataType type;      // label that tells us which data type we contain
     bool has_expiration = false;
     std::chrono::steady_clock::time_point expires_at;
 };
