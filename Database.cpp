@@ -1,14 +1,20 @@
 #include "Database.hpp"
 
 
-// Sets a new value for the key and clears any existing expiration time (TTL)
+// Sets a new value, which is string
+//for the key and clears any existing expiration time (TTL)
 void Database::set(const std::string& key, const std::string& value) {
     // tool which closes the lock
     // prevents deadlocks as it is destroyed even in exceptions
     std::lock_guard<std::mutex> lock(this -> db_mutex);
 
+    DbValue newValue;
+    newValue.value = value;
+    newValue.type = DataType::String;   // it must have DataType::
+    newValue.has_expiration = false;
+
     // Overwriting with a new DbValue ensures that has_expiration resets to false
-    this->db[key] = {value, false, {}};
+    this->db[key] = newValue;
 }
 
 
@@ -25,7 +31,9 @@ std::string Database::get(const std::string& key){
 
         // if there is no limit or limit is not reached - we can return value
         if(!item -> second.has_expiration || item -> second.expires_at > std::chrono::steady_clock::now()){
-            return item -> second.value;
+            if(item -> second.type == DataType::String){
+                return item -> second.value;
+            }
         }
 
         // if the limit is reached - erase key from db
