@@ -31,14 +31,19 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'get' command\r\n";
         }
-        const auto value_from_db = this -> db.get(command[1]);
-        if(value_from_db.empty()){
-            // RESP format to handle the elements, which were not found in db
-            return "$-1\r\n";
-        }
+        try{
+            const auto value_from_db = this -> db.get(command[1]);
+            if(value_from_db.empty()){
+                // RESP format to handle the elements, which were not found in db
+                return "$-1\r\n";
+            }
 
-        // RESP format: first length of value, then value
-        return "$" + std::to_string(value_from_db.length()) + "\r\n" + value_from_db + "\r\n";
+            // RESP format: first length of value, then value
+            return "$" + std::to_string(value_from_db.length()) + "\r\n" + value_from_db + "\r\n";
+        }
+        catch(std::invalid_argument& e){
+            return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+        }
     }
 
     if(cmd == "del" || cmd == "DEL"){
