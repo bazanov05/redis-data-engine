@@ -20,6 +20,7 @@ void Database::set(const std::string& key, const std::string& value) {
 
 // Retrieves the value for a given key if it exists and hasn't expired.
 // If the key has expired, it is erased from the database.
+// If requested key contains not string - the exception is thrown
 // Returns the value string, or an empty string if not found or expired.
 std::string Database::get(const std::string& key){
     std::lock_guard<std::mutex> lock(this -> db_mutex);
@@ -32,7 +33,12 @@ std::string Database::get(const std::string& key){
         // if there is no limit or limit is not reached - we can return value
         if(!item -> second.has_expiration || item -> second.expires_at > std::chrono::steady_clock::now()){
             if(item -> second.type == DataType::String){
-                return item -> second.value;
+                // we need to get string from our variant
+                //  because our function expects to return the string
+                return std::get<std::string>(item -> second.value);
+            }
+            else{
+                throw std::invalid_argument("Operation against a key holding the wrong kind of value");
             }
         }
 
