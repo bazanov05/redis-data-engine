@@ -88,6 +88,7 @@ bool Database::exists(const std::string& key){
 
 // if the key is not in db - adds it to db with value of 1
 // if the key is in db and has expired - adds it to db with val of 1 and without expiration time
+// if value in the key is not string - raises invalid_argument exception
 // otherwise tries to convert value to long long and increments it
 // otherwise throws runtime_error if value is not convertable
 long long Database::incr(const std::string& key){
@@ -106,14 +107,25 @@ long long Database::incr(const std::string& key){
 
     // if key was not found or was erased - add it to db with value 1 and with no exparation time
     if(elem == this -> db.end()){
-        this->db[key] = {"1", false, {}};
+        DbValue newValue;
+        newValue.value = "1";
+        newValue.type = DataType::String;   // it must have DataType::
+        newValue.has_expiration = false;
+
+        this->db[key] = newValue;
+
         return 1;
     }
+
+    // if we have not str under this key - throw invalid_argument error
+    if(elem -> second.type != DataType::String){
+            throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+        }
 
     try{
 
         // try to convert value to long long
-        long long elem_value = std::stoll(elem -> second.value);
+        long long elem_value = std::stoll(std::get<std::string>(elem -> second.value));
         elem_value++;   // increment it
 
         // set a new value but save the ttl
