@@ -87,8 +87,16 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
             long long increased_value = this -> db.incr(command[1]);
             return ":" + std::to_string(increased_value) + "\r\n";
         }
-        catch(std::runtime_error&){
-            return "-ERR value is not an integer or out of range\r\n";
+
+        // catch the error when string is unconvertable to long long
+        // or when string is too big for long long
+        catch(const std::runtime_error&){
+            return "-ERR value is not an integer or out of range of long long type\r\n";
+        }
+
+        // catch the error when the value is not a string
+        catch(const std::invalid_argument&){
+            return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
         }
     }
 
