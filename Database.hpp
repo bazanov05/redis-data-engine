@@ -14,7 +14,7 @@
 // class, which contains allowed options for data type of value
 enum class DataType{
     String,
-    List
+    List,
 };
 
 
@@ -57,4 +57,5 @@ class Database{
     bool expire(const std::string& key, long long seconds);
     Database(void);
     ~Database(void);
+    std::size_t lpush(const std::string& key, const std::string& value);
 };

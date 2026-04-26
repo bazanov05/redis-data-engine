@@ -312,3 +312,47 @@ void Database::background_cleanup(void){
         }while(expired_count >= limit_of_expired_keys);
     }
 }
+
+// Pushes a value to the front of a list (deque)
+// If the key is not found or has expired - creates a new deque with given value and returns 1
+// If the key exists but is not a deque - raises an invalid_argument exception
+// Otherwise, adds the value to the front and returns the current size of the deque
+std::size_t Database::lpush(const std::string& key, const std::string& value){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = this -> db.find(key);
+
+    if(elem != this -> db.end()){
+
+        // if key has expired - erase it and put iterator to the end of db
+        if(elem -> second.has_expiration && elem -> second.expires_at <= std::chrono::steady_clock::now()){
+            this -> db.erase(elem);
+            elem = this -> db.end();
+        }
+    }
+
+    // if the key was erased or was not found - set new deque and return 1
+    if(elem == this -> db.end()){
+        std::deque<std::string> new_deque;
+        new_deque.push_front(value);
+
+        DbValue newValue;
+        newValue.value = new_deque;
+        newValue.type = DataType::List;
+        newValue.has_expiration = false;
+
+        this -> db[key] = newValue;
+        return 1;
+    }
+
+    // if a value is not a deque - throw exception
+    if(elem -> second.type != DataType::List){
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    // otherwise get the value and push the new element to it from the left
+    auto& deq = std::get<std::deque<std::string>>(elem -> second.value);
+    deq.push_front(value);
+
+    return deq.size();
+}
