@@ -1,8 +1,18 @@
 #include "Database.hpp"
 
+// returns an iterator to the element if it exists and is not expired
+// if the key has expired, it is erased and returns db.end()
+std::unordered_map<std::string, DbValue>::iterator Database::get_valid_item(const std::string& key) {
+    auto it = this->db.find(key);
+    if (it != this->db.end() && it -> second.has_expiration && it -> second.expires_at <= std::chrono::steady_clock::now()) {
+        this -> db.erase(it);
+        return this -> db.end();
+    }
+    return it;
+}
 
 // Sets a new value, which is string
-//for the key and clears any existing expiration time (TTL)
+// for the key and clears any existing expiration time (TTL)
 void Database::set(const std::string& key, const std::string& value) {
     // tool which closes the lock
     // prevents deadlocks as it is destroyed even in exceptions
@@ -17,7 +27,6 @@ void Database::set(const std::string& key, const std::string& value) {
     this->db[key] = newValue;
 }
 
-
 // Retrieves the value for a given key if it exists and hasn't expired.
 // If the key has expired, it is erased from the database.
 // If requested key contains not string - the exception is thrown
@@ -25,31 +34,21 @@ void Database::set(const std::string& key, const std::string& value) {
 std::string Database::get(const std::string& key){
     std::lock_guard<std::mutex> lock(this -> db_mutex);
 
-    auto item = this -> db.find(key);
+    auto item = this->get_valid_item(key);
 
     // If the iterator hasn't reached the end of the map, it means it found a key
     if(item != this -> db.end()){
-
-        // if there is no limit or limit is not reached - we can return value
-        if(!item -> second.has_expiration || item -> second.expires_at > std::chrono::steady_clock::now()){
-            if(item -> second.type == DataType::String){
-                // we need to get string from our variant
-                //  because our function expects to return the string
-                return std::get<std::string>(item -> second.value);
-            }
-            else{
-                throw std::invalid_argument("Operation against a key holding the wrong kind of value");
-            }
+        if(item -> second.type == DataType::String){
+            // we need to get string from our variant
+            //  because our function expects to return the string
+            return std::get<std::string>(item -> second.value);
         }
-
-        // if the limit is reached - erase key from db
         else{
-            db.erase(item);
+            throw std::invalid_argument("Operation against a key holding the wrong kind of value");
         }
     }
     return "";
 }
-
 
 // returns 1, if the key was deleted, otherwise - 0
 bool Database::del(const std::string& key){
@@ -61,30 +60,19 @@ bool Database::del(const std::string& key){
     return is_erased;
 }
 
-
 // Returns true if the key exists and has not expired.
 // Performs lazy expiration: if a key is found but expired, it is erased.
 bool Database::exists(const std::string& key){
     std::lock_guard<std::mutex> lock(this -> db_mutex);
 
-    auto item = this -> db.find(key);
+    auto item = this->get_valid_item(key);
 
     // check if the key is in db
     if(item != db.end()){
-
-        // if key has no time limit or has not reached it - return true
-        if(!item -> second.has_expiration || item -> second.expires_at > std::chrono::steady_clock::now()){
-            return true;
-        }
-
-        // if key is expired - erase it
-        else{
-            db.erase(item);
-        }
+        return true;
     }
     return false;
 }
-
 
 // if the key is not in db - adds it to db with value of 1
 // if the key is in db and has expired - adds it to db with val of 1 and without expiration time
@@ -94,16 +82,7 @@ bool Database::exists(const std::string& key){
 long long Database::incr(const std::string& key){
     std::lock_guard<std::mutex> lock(this -> db_mutex);
 
-    auto elem = this -> db.find(key);
-
-    if(elem != this -> db.end()){
-
-        // if key has expired - erase it and put iterator to the end of db
-        if(elem -> second.has_expiration && elem -> second.expires_at <= std::chrono::steady_clock::now()){
-            this -> db.erase(elem);
-            elem = this -> db.end();
-        }
-    }
+    auto elem = this->get_valid_item(key);
 
     // if key was not found or was erased - add it to db with value 1 and with no exparation time
     if(elem == this -> db.end()){
@@ -119,11 +98,10 @@ long long Database::incr(const std::string& key){
 
     // if we have not str under this key - throw invalid_argument error
     if(elem -> second.type != DataType::String){
-            throw std::invalid_argument("Operation against a key holding the wrong kind of value");
-        }
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
 
     try{
-
         // try to convert value to long long
         long long elem_value = std::stoll(std::get<std::string>(elem -> second.value));
         elem_value++;   // increment it
@@ -136,7 +114,6 @@ long long Database::incr(const std::string& key){
         throw std::runtime_error("not an int");
     }
 }
-
 
 // returns a vector containing all keys present in the database
 // removes expired keys during iteration
@@ -171,20 +148,15 @@ std::vector<std::string> Database::keys(void){
 std::string Database::ttl(const std::string& key){
     std::lock_guard<std::mutex> lock(this -> db_mutex);
 
-    auto elem = this -> db.find(key);
+    auto elem = this->get_valid_item(key);
 
-    // if the key is not found - return "-2"
+    // if the key is not found or expired - return "-2"
     if(elem == this -> db.end()){
         return "-2";
     }
 
     if(elem -> second.has_expiration){
         auto now = std::chrono::steady_clock::now();
-        if(elem -> second.expires_at <= now){
-            this -> db.erase(elem); // lazy expiration for the key
-            return "-2";    // return "-2" if the key has expired
-        }
-
         auto duration = elem -> second.expires_at - now;
         auto seconds = std::chrono::duration_cast<std::chrono::seconds>(duration).count();
 
@@ -200,14 +172,9 @@ std::string Database::ttl(const std::string& key){
 bool Database::expire(const std::string& key, long long seconds){
     std::lock_guard<std::mutex> lock(this -> db_mutex);
 
-    auto elem = this -> db.find(key);
+    auto elem = this->get_valid_item(key);
 
     if(elem == this -> db.end()) return false;
-
-    if (elem->second.has_expiration && elem->second.expires_at <= std::chrono::steady_clock::now()) {
-        this->db.erase(elem);
-        return false;
-    }
 
     elem -> second.has_expiration = true;
     elem -> second.expires_at = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
@@ -313,28 +280,20 @@ void Database::background_cleanup(void){
     }
 }
 
-// Pushes a value to the front of a list (deque)
-// If the key is not found or has expired - creates a new deque with given value and returns 1
-// If the key exists but is not a deque - raises an invalid_argument exception
-// Otherwise, adds the value to the front and returns the current size of the deque
-std::size_t Database::lpush(const std::string& key, const std::string& value){
-    std::lock_guard<std::mutex> lock(this -> db_mutex);
-
-    auto elem = this -> db.find(key);
-
-    if(elem != this -> db.end()){
-
-        // if key has expired - erase it and put iterator to the end of db
-        if(elem -> second.has_expiration && elem -> second.expires_at <= std::chrono::steady_clock::now()){
-            this -> db.erase(elem);
-            elem = this -> db.end();
-        }
-    }
+// internal helper function to handle push operations
+// takes key, value, and a boolean flag indicating if we should push front (true) or back (false)
+// returns the size of the deque after the push
+std::size_t Database::push_internal(const std::string& key, const std::string& value, bool is_left) {
+    auto elem = this -> get_valid_item(key);
 
     // if the key was erased or was not found - set new deque and return 1
-    if(elem == this -> db.end()){
+    if (elem == this -> db.end()) {
         std::deque<std::string> new_deque;
-        new_deque.push_front(value);
+        if (is_left) {
+            new_deque.push_front(value);
+        } else {
+            new_deque.push_back(value);
+        }
 
         DbValue newValue;
         newValue.value = new_deque;
@@ -346,15 +305,28 @@ std::size_t Database::lpush(const std::string& key, const std::string& value){
     }
 
     // if a value is not a deque - throw exception
-    if(elem -> second.type != DataType::List){
+    if (elem -> second.type != DataType::List) {
         throw std::invalid_argument("Operation against a key holding the wrong kind of value");
     }
 
-    // otherwise get the value and push the new element to it from the left
-    auto& deq = std::get<std::deque<std::string>>(elem -> second.value);
-    deq.push_front(value);
+    // otherwise get the value and push the new element to it
+    auto& deq = std::get<std::deque<std::string>>(elem->second.value);
+    if (is_left) {
+        deq.push_front(value);
+    } else {
+        deq.push_back(value);
+    }
 
     return deq.size();
+}
+
+// Pushes a value to the front of a list (deque)
+// If the key is not found or has expired - creates a new deque with given value and returns 1
+// If the key exists but is not a deque - raises an invalid_argument exception
+// Otherwise, adds the value to the front and returns the current size of the deque
+std::size_t Database::lpush(const std::string& key, const std::string& value){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+    return this -> push_internal(key, value, true);
 }
 
 // Pushes a value to the end of a list (deque)
@@ -363,35 +335,5 @@ std::size_t Database::lpush(const std::string& key, const std::string& value){
 // Otherwise, adds the value to the end and returns the current size of the deque
 std::size_t Database::rpush(const std::string& key, const std::string& value){
     std::lock_guard<std::mutex> lock(this -> db_mutex);
-
-    auto elem = this -> db.find(key);
-
-    if(elem != this -> db.end()){
-        if(elem -> second.has_expiration && elem -> second.expires_at <= std::chrono::steady_clock::now()){
-            this -> db.erase(elem);
-            elem = this -> db.end();
-        }
-    }
-
-    if(elem == this -> db.end()){
-        std::deque<std::string> new_deque;
-        new_deque.push_back(value); // rpush = push_back
-
-        DbValue newValue;
-        newValue.value = new_deque;
-        newValue.type = DataType::List;
-        newValue.has_expiration = false;
-
-        this -> db[key] = newValue;
-        return 1;
-    }
-
-    if(elem -> second.type != DataType::List){
-        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
-    }
-
-    auto& deq = std::get<std::deque<std::string>>(elem -> second.value);
-    deq.push_back(value); // rpush = push_back
-
-    return deq.size();
+    return this -> push_internal(key, value, false);
 }
