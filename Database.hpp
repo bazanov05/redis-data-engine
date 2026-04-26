@@ -58,4 +58,5 @@ class Database{
     Database(void);
     ~Database(void);
     std::size_t lpush(const std::string& key, const std::string& value);
+    std::size_t rpush(const std::string& key, const std::string& value);
 };
