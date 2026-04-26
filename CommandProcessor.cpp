@@ -164,6 +164,21 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
 
     }
 
+    if(cmd == "lpush" || cmd == "LPUSH"){
+        // LPUSH command requires 3 args - lpush key value
+        if(command.size() != 3){
+            return "-ERR wrong number of arguments for 'lpush' command\r\n";
+        }
+
+        try{
+            std::size_t deque_size = this -> db.lpush(command[1], command[2]);
+            return ":" + std::to_string(deque_size) + "\r\n";
+        }
+        catch(std::invalid_argument&){
+            return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
