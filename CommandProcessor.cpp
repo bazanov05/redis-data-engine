@@ -194,6 +194,21 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "llen" || cmd == "LLEN"){
+        // LLEN command requires 2 args - llen key
+        if(command.size() != 2){
+            return "-ERR wrong number of arguments for 'llen' command\r\n";
+        }
+
+        try{
+            std::size_t deque_size = this -> db.llen(command[1]);
+            return ":" + std::to_string(deque_size) + "\r\n";
+        }
+        catch(std::invalid_argument&){
+            return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
