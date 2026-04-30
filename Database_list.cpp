@@ -203,3 +203,35 @@ std::vector<std::string> Database::lrange(const std::string& key, long long star
 
     return result;
 }
+
+// Sets the list element at index to new_value
+// Supports negative indexing
+// Throws runtime_error if key does not exist
+// Throws invalid_argument if key is not a list
+// Throws out_of_range if index is out of bounds
+void Database::lset(const std::string& key, long long index, const std::string& new_value){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+
+    if(elem == this -> db.end()){
+        throw std::runtime_error("no such key");
+    }
+
+    if(elem -> second.type != DataType::List){
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    auto& deq = std::get<std::deque<std::string>>(elem -> second.value);
+    long long size = static_cast<long long>(deq.size());
+
+    if(index < 0){
+        index += size;
+    }
+
+    if(index < 0 || index >= size){
+        throw std::out_of_range("index out of range");
+    }
+
+    deq[index] = new_value;
+}

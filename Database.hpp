@@ -68,4 +68,6 @@ class Database{
     std::string lpop(const std::string& key);
     std::string rpop(const std::string& key);
     std::string lindex(const std::string& key, long long index);
+    std::vector<std::string> lrange(const std::string& key, long long start, long long end);
+    void lset(const std::string& key, long long index, const std::string& new_value);
 };
