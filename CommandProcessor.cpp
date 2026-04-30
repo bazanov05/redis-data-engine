@@ -209,6 +209,48 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "lpop" || cmd == "LPOP"){
+        // lpop key
+        if(command.size() != 2){
+            return "-ERR wrong number of arguments for 'lpop' command\r\n";
+        }
+
+        try {
+            std::string val = this->db.lpop(command[1]);
+
+            // if pop_internal returned empty string, it means key doesn't exist
+            if(val.empty()){
+                return "$-1\r\n";
+            }
+
+            // return as Bulk String: $len\r\nvalue\r\n
+            return "$" + std::to_string(val.length()) + "\r\n" + val + "\r\n";
+        }
+        catch(const std::invalid_argument&){
+            return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+        }
+    }
+
+    if(cmd == "rpop" || cmd == "RPOP"){
+        // rpop key
+        if(command.size() != 2){
+            return "-ERR wrong number of arguments for 'rpop' command\r\n";
+        }
+
+        try {
+            std::string val = this->db.rpop(command[1]);
+
+            if(val.empty()){
+                return "$-1\r\n";
+            }
+
+            return "$" + std::to_string(val.length()) + "\r\n" + val + "\r\n";
+        }
+        catch(const std::invalid_argument&){
+            return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
