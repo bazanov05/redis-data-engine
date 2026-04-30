@@ -337,3 +337,23 @@ std::size_t Database::rpush(const std::string& key, const std::string& value){
     std::lock_guard<std::mutex> lock(this -> db_mutex);
     return this -> push_internal(key, value, false);
 }
+
+// recieves a key and returns the length of a deque
+// if the key is not found - returns 0
+// if the value is not deque - throws invalid_argument exception
+//  otherwise returns the lenth of a deque
+std::size_t Database::llen(const std::string& key){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+
+    if(elem == this -> db.end()){
+        return 0;
+    }
+
+    if(elem -> second.type != DataType::List){
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    return std::get<std::deque<std::string>>(elem -> second.value).size();
+}
