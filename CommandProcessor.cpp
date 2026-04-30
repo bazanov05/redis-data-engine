@@ -319,6 +319,31 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "lset" || cmd == "LSET"){
+        // lset key index new_value
+        if(command.size() != 4){
+            return "-ERR wrong number of arguments for 'lset' command\r\n";
+        }
+
+        try {
+            long long idx = std::stoll(command[2]);
+            this->db.lset(command[1], idx, command[3]);
+            return "+OK\r\n";
+        }
+        catch (const std::out_of_range&) {
+            return "-ERR index out of range\r\n";
+        }
+        catch (const std::runtime_error&) {
+            return "-ERR no such key\r\n";
+        }
+        catch (const std::invalid_argument& e) {
+            if (std::string(e.what()).find("wrong kind of value") != std::string::npos) {
+                return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";    // error from db
+            }
+            return "-ERR value is not an integer\r\n"; // error from stoll()
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
