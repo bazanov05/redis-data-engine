@@ -267,7 +267,13 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
             }
             return "$" + std::to_string(val.length()) + "\r\n" + val + "\r\n";
         }
-        catch (const std::invalid_argument&) {
+        catch (const std::invalid_argument& e) {
+            std::string msg = e.what();
+            // check, if it is the error from db or from long long convertation
+            if (msg.find("wrong kind of value") != std::string::npos) {
+                return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+            }
+            // if the origin is not db - it is cause of long long convertation
             return "-ERR value is not an integer or out of range\r\n";
         }
         catch (const std::out_of_range&) {
