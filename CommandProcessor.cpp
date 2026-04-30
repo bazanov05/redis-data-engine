@@ -275,6 +275,44 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "lrange" || cmd == "LRANGE"){
+        // lrange key start end
+        if(command.size() != 4){
+            return "-ERR wrong number of arguments for 'lrange' command\r\n";
+        }
+
+        try {
+            long long start = std::stoll(command[2]);
+            long long end = std::stoll(command[3]);
+
+            std::vector<std::string> result = this->db.lrange(command[1], start, end);
+
+            // RESP array starts with *
+            std::string response = "*" + std::to_string(result.size()) + "\r\n";
+
+            for(const auto& str : result){
+                // each element in array is a Bulk String
+                response += "$" + std::to_string(str.length()) + "\r\n" + str + "\r\n";
+            }
+
+            return response;
+        }
+        catch (const std::invalid_argument& e) {
+            // we need to check if it's a stoll error or our DB's WRONGTYPE error
+            std::string msg = e.what();
+
+            // npos stays for no position, find() returns the position, where the string pattern starts
+            // for us it means, that the error was caused not by wrong type in db, but in start or end vars
+            if (msg.find("wrong kind of value") != std::string::npos) {
+                return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+            }
+            return "-ERR value is not an integer or out of range\r\n";
+        }
+        catch (const std::out_of_range&) {
+            return "-ERR value is out of range\r\n";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
