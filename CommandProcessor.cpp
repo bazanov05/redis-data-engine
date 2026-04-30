@@ -251,6 +251,30 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "lindex" || cmd == "LINDEX"){
+        // lindex key index
+        if(command.size() !=3){
+            return "-ERR wrong number of arguments for 'lindex' command\r\n";
+        }
+
+        try {
+            // convert string to long long before passing by value to lindex
+            long long idx = std::stoll(command[2]);
+            std::string val = this->db.lindex(command[1], idx);
+
+            if(val.empty()){
+                return "$-1\r\n";
+            }
+            return "$" + std::to_string(val.length()) + "\r\n" + val + "\r\n";
+        }
+        catch (const std::invalid_argument&) {
+            return "-ERR value is not an integer or out of range\r\n";
+        }
+        catch (const std::out_of_range&) {
+            return "-ERR value is out of range\r\n";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
