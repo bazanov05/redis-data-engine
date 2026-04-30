@@ -1,0 +1,161 @@
+#include "Database.hpp"
+
+// internal helper function to handle push operations
+// takes key, value, and a boolean flag indicating if we should push front (true) or back (false)
+// returns the size of the deque after the push
+std::size_t Database::push_internal(const std::string& key, const std::string& value, bool is_left) {
+    auto elem = this -> get_valid_item(key);
+
+    // if the key was erased or was not found - set new deque and return 1
+    if (elem == this -> db.end()) {
+        std::deque<std::string> new_deque;
+        if (is_left) {
+            new_deque.push_front(value);
+        } else {
+            new_deque.push_back(value);
+        }
+
+        DbValue newValue;
+        newValue.value = new_deque;
+        newValue.type = DataType::List;
+        newValue.has_expiration = false;
+
+        this -> db[key] = newValue;
+        return 1;
+    }
+
+    // if a value is not a deque - throw exception
+    if (elem -> second.type != DataType::List) {
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    // otherwise get the value and push the new element to it
+    auto& deq = std::get<std::deque<std::string>>(elem->second.value);
+    if (is_left) {
+        deq.push_front(value);
+    } else {
+        deq.push_back(value);
+    }
+
+    return deq.size();
+}
+
+// Pushes a value to the front of a list (deque)
+// If the key is not found or has expired - creates a new deque with given value and returns 1
+// If the key exists but is not a deque - raises an invalid_argument exception
+// Otherwise, adds the value to the front and returns the current size of the deque
+std::size_t Database::lpush(const std::string& key, const std::string& value){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+    return this -> push_internal(key, value, true);
+}
+
+// Pushes a value to the end of a list (deque)
+// If the key is not found or has expired - creates a new deque with given value and returns 1
+// If the key exists but is not a deque - raises an invalid_argument exception
+// Otherwise, adds the value to the end and returns the current size of the deque
+std::size_t Database::rpush(const std::string& key, const std::string& value){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+    return this -> push_internal(key, value, false);
+}
+
+// recieves a key and returns the length of a deque
+// if the key is not found - returns 0
+// if the value is not deque - throws invalid_argument exception
+//  otherwise returns the lenth of a deque
+std::size_t Database::llen(const std::string& key){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+
+    if(elem == this -> db.end()){
+        return 0;
+    }
+
+    if(elem -> second.type != DataType::List){
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    return std::get<std::deque<std::string>>(elem -> second.value).size();
+}
+
+// helper to handle pop operations from either end of a list
+// if key is found and is a list, returns the popped value
+// if the list becomes empty after pop, erases the key from db
+// returns empty string if key is not found or has expired
+std::string Database::pop_internal(const std::string& key, bool is_left) {
+    // no lock_guard here, mutex is already locked by the calling public method
+    auto elem = this->get_valid_item(key);
+
+    if (elem == this->db.end()) {
+        return "";
+    }
+
+    if (elem->second.type != DataType::List) {
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    auto& deq = std::get<std::deque<std::string>>(elem->second.value);
+    std::string value;
+
+    if (is_left) {
+        value = deq.front();
+        deq.pop_front();
+    } else {
+        value = deq.back();
+        deq.pop_back();
+    }
+
+    // clean up: if the list is empty, the key should be removed
+    if (deq.empty()) {
+        this->db.erase(elem);
+    }
+
+    return value;
+}
+
+// removes and returns the first element of a list
+// returns empty string if the key does not exist or has expired
+std::string Database::lpop(const std::string& key){
+    std::lock_guard<std::mutex> lock(this->db_mutex);
+    return this->pop_internal(key, true);
+}
+
+// removes and returns the last element of a list
+// returns empty string if the key does not exist or has expired
+std::string Database::rpop(const std::string& key){
+    std::lock_guard<std::mutex> lock(this->db_mutex);
+    return this->pop_internal(key, false);
+}
+
+// Returns the element at the specified index in a list
+// Supports negative indexing: -1 is the last element, -2 is the second to last, etc.
+// If the key is not found, has expired, or the index is out of range - returns an empty string
+// Throws invalid_argument if the key exists but is not a list
+std::string Database::lindex(const std::string& key, long long index){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+
+    if(elem == this -> db.end()){
+        return "";
+    }
+
+    if (elem->second.type != DataType::List) {
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    auto& deq = std::get<std::deque<std::string>>(elem -> second.value);
+    long long size = static_cast<long long>(deq.size());
+
+    // handle negative index
+    if(index < 0){
+        index += size;
+    }
+
+    // check if index is still out of bounds after adjustment
+    if(index >= size || index < 0){
+        return "";
+    }
+
+    return deq[index];
+}
