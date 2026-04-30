@@ -159,3 +159,47 @@ std::string Database::lindex(const std::string& key, long long index){
 
     return deq[index];
 }
+
+// Returns a range of elements from the list stored at key
+// Indices are zero-based, supporting negative offsets (e.g., -1 is last element)
+// The range is inclusive: both start and end elements are included
+// Out of range indices are clamped to the list boundaries
+// Throws invalid_argument if the key exists but is not a list
+std::vector<std::string> Database::lrange(const std::string& key, long long start, long long end){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+    std::vector<std::string> result;
+
+    auto elem = get_valid_item(key);
+    if(elem == this -> db.end()){
+        return result;
+    }
+
+    if(elem -> second.type != DataType::List){
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    auto& deq = std::get<std::deque<std::string>>(elem -> second.value);
+    long long size = static_cast<long long>(deq.size());
+
+    // handle negative indices
+    if(start < 0) start += size;
+    if(end < 0) end += size;
+
+    // clamping
+    if(start < 0) start = 0;
+    if(end >= size) end = size - 1;
+
+    // check if the range is valid after adjustment
+    if(start > end || start >= size){
+        return result;
+    }
+
+    // optimization: pre-allocate memory for the vector
+    result.reserve(static_cast<std::size_t>(end - start + 1));
+
+    for(long long i = start; i <= end; i++){
+        result.push_back(deq[i]);
+    }
+
+    return result;
+}
