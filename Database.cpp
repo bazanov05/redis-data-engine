@@ -411,7 +411,7 @@ std::string Database::rpop(const std::string& key){
 // Supports negative indexing: -1 is the last element, -2 is the second to last, etc.
 // If the key is not found, has expired, or the index is out of range - returns an empty string
 // Throws invalid_argument if the key exists but is not a list
-std::string Database::lindex(const std::string& key, long long& index){
+std::string Database::lindex(const std::string& key, long long index){
     std::lock_guard<std::mutex> lock(this -> db_mutex);
 
     auto elem = get_valid_item(key);

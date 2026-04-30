@@ -67,5 +67,5 @@ class Database{
     std::size_t llen(const std::string& key);
     std::string lpop(const std::string& key);
     std::string rpop(const std::string& key);
-    std::string lindex(const std::string& key, long long& index);
+    std::string lindex(const std::string& key, long long index);
 };
