@@ -406,3 +406,36 @@ std::string Database::rpop(const std::string& key){
     std::lock_guard<std::mutex> lock(this->db_mutex);
     return this->pop_internal(key, false);
 }
+
+// Returns the element at the specified index in a list
+// Supports negative indexing: -1 is the last element, -2 is the second to last, etc.
+// If the key is not found, has expired, or the index is out of range - returns an empty string
+// Throws invalid_argument if the key exists but is not a list
+std::string Database::lindex(const std::string& key, long long& index){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+
+    if(elem == this -> db.end()){
+        return "";
+    }
+
+    if (elem->second.type != DataType::List) {
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    auto& deq = std::get<std::deque<std::string>>(elem -> second.value);
+    long long size = static_cast<long long>(deq.size());
+
+    // handle negative index
+    if(index < 0){
+        index += size;
+    }
+
+    // check if index is still out of bounds after adjustment
+    if(index >= size || index < 0){
+        return "";
+    }
+
+    return deq[index];
+}
