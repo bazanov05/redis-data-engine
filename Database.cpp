@@ -357,3 +357,52 @@ std::size_t Database::llen(const std::string& key){
 
     return std::get<std::deque<std::string>>(elem -> second.value).size();
 }
+
+// helper to handle pop operations from either end of a list
+// if key is found and is a list, returns the popped value
+// if the list becomes empty after pop, erases the key from db
+// returns empty string if key is not found or has expired
+std::string Database::pop_internal(const std::string& key, bool is_left) {
+    // no lock_guard here, mutex is already locked by the calling public method
+    auto elem = this->get_valid_item(key);
+
+    if (elem == this->db.end()) {
+        return "";
+    }
+
+    if (elem->second.type != DataType::List) {
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    auto& deq = std::get<std::deque<std::string>>(elem->second.value);
+    std::string value;
+
+    if (is_left) {
+        value = deq.front();
+        deq.pop_front();
+    } else {
+        value = deq.back();
+        deq.pop_back();
+    }
+
+    // clean up: if the list is empty, the key should be removed
+    if (deq.empty()) {
+        this->db.erase(elem);
+    }
+
+    return value;
+}
+
+// removes and returns the first element of a list
+// returns empty string if the key does not exist or has expired
+std::string Database::lpop(const std::string& key){
+    std::lock_guard<std::mutex> lock(this->db_mutex);
+    return this->pop_internal(key, true);
+}
+
+// removes and returns the last element of a list
+// returns empty string if the key does not exist or has expired
+std::string Database::rpop(const std::string& key){
+    std::lock_guard<std::mutex> lock(this->db_mutex);
+    return this->pop_internal(key, false);
+}

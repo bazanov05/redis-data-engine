@@ -49,6 +49,7 @@ class Database{
 
     std::unordered_map<std::string, DbValue>::iterator get_valid_item(const std::string& key);
     std::size_t push_internal(const std::string& key, const std::string& value, bool is_left);
+    std::string pop_internal(const std::string& key, bool is_left);
 
     public:
     void set(const std::string& key, const std::string& value);
@@ -64,4 +65,6 @@ class Database{
     std::size_t lpush(const std::string& key, const std::string& value);
     std::size_t rpush(const std::string& key, const std::string& value);
     std::size_t llen(const std::string& key);
+    std::string lpop(const std::string& key);
+    std::string rpop(const std::string& key);
 };
