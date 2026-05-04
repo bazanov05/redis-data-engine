@@ -245,8 +245,9 @@ std::size_t Database::lrem(const std::string& key, const std::string& pattern){
 
     auto elem = get_valid_item(key);
 
+    // if the key is not found - return 0, nothing was erased
     if(elem == this -> db.end()){
-        throw std::runtime_error("key not found");
+        return 0;
     }
 
     if(elem -> second.type != DataType::List){
@@ -266,6 +267,11 @@ std::size_t Database::lrem(const std::string& key, const std::string& pattern){
         else{
             it++;
         }
+    }
+
+    // if after deleting deque became emtpy - delete it from db
+    if (deq.empty()) {
+        this->db.erase(elem);
     }
 
     return deleted;
