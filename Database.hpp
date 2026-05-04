@@ -70,4 +70,5 @@ class Database{
     std::string lindex(const std::string& key, long long index);
     std::vector<std::string> lrange(const std::string& key, long long start, long long end);
     void lset(const std::string& key, long long index, const std::string& new_value);
+    std::size_t lrem(const std::string& key, const std::string& pattern);
 };

@@ -235,3 +235,38 @@ void Database::lset(const std::string& key, long long index, const std::string& 
 
     deq[index] = new_value;
 }
+
+// Removes all occurrences of elements equal to pattern from the list
+// Returns the number of removed elements
+// Throws runtime_error if key does not exist
+// Throws invalid_argument if key is not a list
+std::size_t Database::lrem(const std::string& key, const std::string& pattern){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+
+    if(elem == this -> db.end()){
+        throw std::runtime_error("key not found");
+    }
+
+    if(elem -> second.type != DataType::List){
+        throw std::invalid_argument("There is no list at key");
+    }
+
+    std::size_t deleted = 0;
+    auto& deq = std::get<std::deque<std::string>>(elem -> second.value);
+
+    auto it = deq.begin();  // set iterator to the begin of deque
+
+    while(it != deq.end()){
+        if(*it == pattern){
+            it = deq.erase(it);     // erase() returns next elem
+            deleted++;
+        }
+        else{
+            it++;
+        }
+    }
+
+    return deleted;
+}
