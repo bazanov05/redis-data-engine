@@ -344,6 +344,20 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "lrem" || cmd == "LREM"){
+        // lrem key pattern
+        if(command.size() != 3){
+            return "-ERR wrong number of arguments for 'lrem' command\r\n";
+        }
+        try{
+            std::size_t deleted = this -> db.lrem(command[1], command[2]);
+            return ":" + std::to_string(deleted) + "\r\n";
+        }
+        catch(const std::invalid_argument&){
+            return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
