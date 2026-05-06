@@ -82,7 +82,7 @@ bool Database::hdel(const std::string& key, const std::string& field){
 
     // if after the deleting the field hash becomes empty - delete this key form db
     if(hash.empty()){
-        this -> db.erase(key);
+        this -> db.erase(elem);
     }
 
     return is_deleted;
