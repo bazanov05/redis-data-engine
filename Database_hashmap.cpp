@@ -34,3 +34,26 @@ std::size_t Database::hset(const std::string& key, const std::string& field, con
 
     return is_new_field ? 1 : 0;
 }
+
+// returns the value associated with field in the hash stored at key
+// takes key and field name
+// returns the value of the field, or an empty string if key or field does not exist
+// throws invalid_argument if key exists but is not a hash
+std::string Database::hget(const std::string& key, const std::string& field){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+    if(elem == this -> db.end()){
+        return "";
+    }
+
+    if(elem -> second.type != DataType::Hash){
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    auto& hash = std::get<std::unordered_map<std::string, std::string>>(this -> db[key].value);
+    auto it = hash.find(field);
+
+    // if field is found - return the value at it, otherwise - empty string
+    return (it != hash.end()) ? it -> second : "";
+}
