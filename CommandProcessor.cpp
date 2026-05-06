@@ -410,6 +410,29 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "hgetall" || cmd == "HGETALL"){
+        // hgetall key
+        if(command.size() != 2){
+            return "-ERR wrong number of arguments for 'hgetall' command\r\n";
+        }
+
+        try{
+            std::vector<std::pair<std::string, std::string>> all_elements = this -> db.hgetall(command[1]);
+
+            // mul 2 cause every pair contains two elements
+            std::string result = "*" + std::to_string(all_elements.size() * 2) + "\r\n";
+            for(const auto& it : all_elements){
+                result += "$" + std::to_string(it.first.size()) + "\r\n" + it.first + "\r\n" +
+                          "$" + std::to_string(it.second.size()) + "\r\n" + it.second+ "\r\n";
+            }
+
+            return  result;
+        }
+        catch(const std::invalid_argument&){
+            return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
