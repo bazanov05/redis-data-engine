@@ -1,0 +1,36 @@
+#include "Database.hpp"
+
+// sets the string value of a hash field
+// takes key, field name, and the value to be stored
+// returns 1 if field is a new field in the hash and value was set, 0 if field already exists and value was updated
+std::size_t Database::hset(const std::string& key, const std::string& field, const std::string value){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+    auto elem = get_valid_item(key);
+
+    // if the hashmap is not found - create a new one
+    if(elem == this -> db.end()){
+        std::unordered_map<std::string, std::string> new_hashmap;
+        new_hashmap[field] = value;
+
+        DbValue newValue;
+        newValue.value = new_hashmap;
+        newValue.type = DataType::Hash;
+        newValue.has_expiration = false;
+
+        this -> db[key] = newValue;
+
+        return 1;
+    }
+
+    // if at a key is not a hashmap - throw invalid_argument error
+    if(elem -> second.type != DataType::Hash){
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    // otherwise get the hashamp and add value to a field
+    auto& hash = std::get<std::unordered_map<std::string, std::string>>(this -> db[key].value);
+    bool is_new_field = (hash.find(field) == hash.end());
+    hash[field] = value;
+
+    return is_new_field ? 1 : 0;
+}
