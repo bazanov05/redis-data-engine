@@ -77,4 +77,5 @@ class Database{
     std::size_t hset(const std::string& key, const std::string& field, const std::string value);
     std::string hget(const std::string& key, const std::string& field);
     bool hdel(const std::string& key, const std::string& field);
+    std::vector<std::pair<std::string, std::string>> hgetall(const std::string& key);
 };

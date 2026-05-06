@@ -87,3 +87,30 @@ bool Database::hdel(const std::string& key, const std::string& field){
 
     return is_deleted;
 }
+
+// returns all fields and values of the hash stored at key
+// takes key
+// returns a vector of pairs containing field-value mappings, or an empty vector if key does not exist
+// throws invalid_argument if key exists but is not a hash
+std::vector<std::pair<std::string, std::string>> Database::hgetall(const std::string& key){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+    if(elem == this -> db.end()){
+        return {};
+    }
+
+    if(elem -> second.type != DataType::Hash){
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    auto& hashmap = std::get<std::unordered_map<std::string, std::string>>(elem -> second.value);
+    std::vector<std::pair<std::string, std::string>> all_elements;
+    all_elements.reserve(hashmap.size());
+
+    for(const auto& it : hashmap){
+        all_elements.push_back(it);
+    }
+
+    return all_elements;
+}
