@@ -76,4 +76,5 @@ class Database{
     std::size_t lrem(const std::string& key, const std::string& pattern);
     std::size_t hset(const std::string& key, const std::string& field, const std::string value);
     std::string hget(const std::string& key, const std::string& field);
+    bool hdel(const std::string& key, const std::string& field);
 };

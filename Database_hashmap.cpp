@@ -57,3 +57,33 @@ std::string Database::hget(const std::string& key, const std::string& field){
     // if field is found - return the value at it, otherwise - empty string
     return (it != hash.end()) ? it -> second : "";
 }
+
+// removes the specified field from the hash stored at key
+// takes key and field name to be deleted
+// returns true if field was present and removed, false if key or field not found
+// removes the entire key from database if hash becomes empty after deletion
+// throws invalid_argument if key is not a hash
+bool Database::hdel(const std::string& key, const std::string& field){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+    if(elem == this -> db.end()){
+        return false;
+    }
+
+    if(elem -> second.type != DataType::Hash){
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    auto& hash = std::get<std::unordered_map<std::string, std::string>>(this -> db[key].value);
+
+    // erase() returns the num of deleted keys - so 1 or 0 which is ideal for bool type
+    bool is_deleted =  hash.erase(field);
+
+    // if after the deleting the field hash becomes empty - delete this key form db
+    if(hash.empty()){
+        this -> db.erase(key);
+    }
+
+    return is_deleted;
+}
