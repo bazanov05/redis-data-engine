@@ -373,6 +373,28 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "hget" || cmd == "HGET"){
+        // hget key field
+        if(command.size() != 3){
+            return "-ERR wrong number of arguments for 'hget' command\r\n";
+        }
+
+        try{
+            std::string value = this->db.hget(command[1], command[2]);
+
+            if(!value.empty()){
+                // format bulk string: $len\r\nvalue\r\n
+                return "$" + std::to_string(value.size()) + "\r\n" + value + "\r\n";
+            }
+
+            // format null bulk string
+            return "$-1\r\n";
+        }
+        catch(const std::invalid_argument&){
+            return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
