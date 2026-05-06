@@ -9,12 +9,14 @@
 #include <algorithm>
 #include <variant>
 #include <deque>
+#include <unordered_map>
 
 
 // class, which contains allowed options for data type of value
 enum class DataType{
     String,
     List,
+    Hash
 };
 
 
@@ -26,7 +28,8 @@ enum class DataType{
 struct DbValue{
     std::variant<
         std::string,
-        std::deque<std::string>
+        std::deque<std::string>,
+        std::unordered_map<std::string, std::string>
     > value;            // our db can contain various data types
     DataType type;      // label that tells us which data type we contain
     bool has_expiration = false;
@@ -71,4 +74,5 @@ class Database{
     std::vector<std::string> lrange(const std::string& key, long long start, long long end);
     void lset(const std::string& key, long long index, const std::string& new_value);
     std::size_t lrem(const std::string& key, const std::string& pattern);
+    std::size_t hset(const std::string& key, const std::string& field, const std::string value);
 };
