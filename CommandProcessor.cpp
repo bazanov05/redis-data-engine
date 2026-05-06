@@ -358,6 +358,21 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "hset" || cmd == "HSET"){
+        // hset key field value
+        if(command.size() != 4){
+            return "-ERR wrong number of arguments for 'hset' command\r\n";
+        }
+
+        try{
+            std::size_t is_new = this -> db.hset(command[1], command[2], command[3]);
+            return ":" + std::to_string(is_new) + "\r\n";
+        }
+        catch(std::invalid_argument&){
+            return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
