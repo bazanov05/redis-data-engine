@@ -463,6 +463,31 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "hincrby" || cmd == "HINCRBY"){
+        // hincrby key field increment
+        if(command.size() != 4){
+            return "-ERR wrong number of arguments for 'hincrby' command\r\n";
+        }
+
+        long long inc;
+        try {
+            inc = std::stoll(command[3]);
+        } catch (...) {
+            return "-ERR value is not an integer or out of range\r\n";
+        }
+
+        try {
+            long long result = this->db.hincrby(command[1], command[2], inc);
+            return ":" + std::to_string(result) + "\r\n";
+        }
+        catch(const std::invalid_argument&){
+            return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
+        }
+        catch(const std::runtime_error& e){
+            return std::string("-") + e.what() + "\r\n";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
