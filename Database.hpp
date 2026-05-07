@@ -45,6 +45,11 @@ class Database{
     void background_cleanup(void);  // private function which will provide a cleanup of expired keys
     std::size_t current_bucket; // current bucket in hash map, where our cleanup thread was cleaning lately
 
+
+    long long is_dirty;     // a flag that specifies whether the database needs to be saved based on recent actions
+    std::thread save_db_to_binary_file; // thread which wakes up every 60 sec and saves the db to binary file
+    void background_save(void);     // private fuction which provides the saving to db
+
     // acts as a lock for the 'db' map
     // it prevents race conditions by ensuring that the main server thread
     // and the background cleanup thread cannot modify the map at the same time

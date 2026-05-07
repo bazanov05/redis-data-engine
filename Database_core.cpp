@@ -102,9 +102,9 @@ bool Database::expire(const std::string& key, long long seconds){
     return true;
 }
 
-Database::Database(void){
+Database::Database(void): should_stop(false), current_bucket(0), is_dirty(0) {
     this -> background_thread = std::thread(&Database::background_cleanup, this);
-    this -> current_bucket = 0;     // begin to clean from bucker nr 0
+    this -> save_db_to_binary_file = std::thread(&Database::background_save, this);
 }
 
 Database::~Database(void){
