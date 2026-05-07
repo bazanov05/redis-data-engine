@@ -156,3 +156,50 @@ long long Database::hlen(const std::string& key){
 
     return hashmap.size();
 }
+
+// increments the number stored at field in the hash stored at key by increment
+// takes key, field name, and the increment value
+// returns the value of the field after the increment
+// creates key and hash if they don't exist; treats non-existent fields as 0
+// throws invalid_argument if key exists but is not a hash
+// throws runtime_error if the field value is not a valid integer
+long long Database::hincrby(const std::string& key, const std::string& field, const long long increment){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+
+    // it the key does not exist - add a new hashmap at it with the field with value of increment
+    if(elem == this -> db.end()){
+        std::unordered_map<std::string, std::string> new_hash;
+        new_hash[field] = std::to_string(increment);
+
+        DbValue newValue;
+        newValue.value = new_hash;
+        newValue.type = DataType::Hash;
+
+        this->db[key] = newValue;
+        return increment;
+    }
+
+    // if at the key is not hashmap - raise error
+    if(elem -> second.type != DataType::Hash){
+        throw std::invalid_argument("WRONGTYPE");
+    }
+
+    auto& hashmap = std::get<std::unordered_map<std::string, std::string>>(elem -> second.value);
+    auto it = hashmap.find(field);
+
+    long long current_val = 0;
+    if(it != hashmap.end()){
+        try {
+            current_val = std::stoll(it->second);
+        } catch (...) {
+            throw std::runtime_error("ERR hash value is not an integer");
+        }
+    }
+
+    current_val += increment;
+    hashmap[field] = std::to_string(current_val);
+
+    return current_val;
+}
