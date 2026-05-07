@@ -135,3 +135,24 @@ bool Database::hexists(const std::string& key, const std::string& field){
 
     return hashmap.find(field) != hashmap.end();
 }
+
+// returns the number of fields contained in the hash stored at key
+// takes key
+// returns the number of fields, or 0 if key does not exist
+// throws invalid_argument if key exists but is not a hash
+long long Database::hlen(const std::string& key){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+    if(elem == this -> db.end()){
+        return 0;   // it the key does not exist - return 0
+    }
+
+    if(elem -> second.type != DataType::Hash){
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    auto& hashmap = std::get<std::unordered_map<std::string, std::string>>(elem -> second.value);
+
+    return hashmap.size();
+}

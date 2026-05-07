@@ -79,4 +79,5 @@ class Database{
     bool hdel(const std::string& key, const std::string& field);
     std::vector<std::pair<std::string, std::string>> hgetall(const std::string& key);
     bool hexists(const std::string& key, const std::string& field);
+    long long hlen(const std::string& key);
 };
