@@ -225,3 +225,91 @@ void Database::background_save(void){
         }
     }
 }
+
+// locks the database and saves the entire state to a binary file named "database.rdb"
+// serializes keys, types, and expiration metadata along with the actual values
+// uses specific logic for strings, lists, and hashes to ensure data integrity
+// intended for periodic snapshots and final saving during shutdown
+void Database::save_to_file(void){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    // binary for saving in binary form and trunc for reseting the file before saving
+    std::ofstream ofs("database.rdb", std::ios::binary | std::ios::trunc);
+
+    if(!ofs.is_open()) return;
+
+    for(const auto& [key, dbVal] : this -> db){
+        std::size_t key_len = key.size();
+
+        // reinterpret_cast does not change the data type, but gives the char pointer to it
+        ofs.write(reinterpret_cast<const char*>(&key_len), sizeof(key_len));
+        ofs.write(key.data(), key_len);
+
+        // static_cast converts values from our enum to int based on their indexes
+        int data_type = static_cast<int>(dbVal.type);
+        ofs.write(reinterpret_cast<const char*>(&data_type), sizeof(data_type));
+
+        bool has_exp = dbVal.has_expiration;
+        ofs.write(reinterpret_cast<const char*>(&has_exp), sizeof(has_exp));
+
+        // if key has expiration time - save it
+        if(has_exp){
+            auto now = std::chrono::steady_clock::now();
+            auto duration = dbVal.expires_at - now;
+
+            // use duration_cast to convert steady_clock obj to long long
+            long long time_left = std::chrono::duration_cast<std::chrono::seconds>(duration).count();
+            ofs.write(reinterpret_cast<const char*>(&time_left), sizeof(time_left));
+        }
+
+        switch (dbVal.type)
+        {
+        case DataType::String : {
+            auto& str = std::get<std::string>(dbVal.value);     // get string from value
+            std::size_t str_len = str.size();
+            ofs.write(reinterpret_cast<const char*>(&str_len), sizeof(str_len));
+            ofs.write(str.data(), str_len);
+
+            break;
+        }
+        case DataType::List : {
+            auto& deq = std::get<std::deque<std::string>>(dbVal.value);     // get deque from value
+            std::size_t deq_len = deq.size();
+            ofs.write(reinterpret_cast<const char*>(&deq_len), sizeof(deq_len));
+
+            for(const auto& val : deq){
+                std::size_t val_len = val.size();
+                ofs.write(reinterpret_cast<const char*>(&val_len), sizeof(val_len));
+                ofs.write(val.data(), val_len);
+            }
+
+            break;
+        }
+        case DataType::Hash: {
+            // get hashmap from value
+            const auto& hash = std::get<std::unordered_map<std::string, std::string>>(dbVal.value);
+            std::size_t hash_size = hash.size();
+            ofs.write(reinterpret_cast<const char*>(&hash_size), sizeof(hash_size));
+
+            for (const auto& [field, val] : hash) {
+                // write field length and field data
+                std::size_t f_len = field.size();
+                ofs.write(reinterpret_cast<const char*>(&f_len), sizeof(f_len));
+                ofs.write(field.data(), f_len);
+
+                // write value length and value data
+                std::size_t v_len = val.size();
+                ofs.write(reinterpret_cast<const char*>(&v_len), sizeof(v_len));
+                ofs.write(val.data(), v_len);
+            }
+
+            break;
+        }
+        default:
+            break;
+        }
+    }
+
+
+    ofs.close();
+}

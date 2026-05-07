@@ -11,7 +11,7 @@
 #include <deque>
 #include <unordered_map>
 #include <atomic>   // to prevent data races with is_dirty flag
-
+#include <fstream>  // to save db to file
 
 // class, which contains allowed options for data type of value
 enum class DataType{
