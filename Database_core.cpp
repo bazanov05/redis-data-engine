@@ -206,3 +206,17 @@ void Database::background_cleanup(void){
         }while(expired_count >= limit_of_expired_keys);
     }
 }
+
+// background thread loop that periodically saves database state to disk
+// wakes up every 60 seconds to check for unsaved changes (is_dirty)
+// executes save_to_file() and resets is_dirty flag if changes are detected
+// exits when should_stop signal is received
+void Database::background_save(void){
+    while(!should_stop){
+        std::this_thread::sleep_for(std::chrono::seconds(60));
+        if(this -> is_dirty > 0){
+            this -> save_to_file();
+            this -> is_dirty = 0;
+        }
+    }
+}
