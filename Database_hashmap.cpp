@@ -114,3 +114,24 @@ std::vector<std::pair<std::string, std::string>> Database::hgetall(const std::st
 
     return all_elements;
 }
+
+// checks if a hash field exists
+// takes key and field name
+// returns true if hash contains the field, false if key or field does not exist
+// throws invalid_argument if key exists but is not a hash
+bool Database::hexists(const std::string& key, const std::string& field){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    auto elem = get_valid_item(key);
+    if(elem == this -> db.end()){
+        return false;
+    }
+
+    if(elem -> second.type != DataType::Hash){
+        throw std::invalid_argument("Operation against a key holding the wrong kind of value");
+    }
+
+    auto& hashmap = std::get<std::unordered_map<std::string, std::string>>(elem -> second.value);
+
+    return hashmap.find(field) != hashmap.end();
+}
