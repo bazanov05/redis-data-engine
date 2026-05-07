@@ -117,6 +117,13 @@ Database::~Database(void){
         // wait for background thread to end his loop
         this->background_thread.join();
     }
+
+    if(this -> save_db_to_binary_file.joinable()){
+        this -> save_db_to_binary_file.join();
+    }
+
+    // final saving before stopping the server
+    this -> background_save();
 }
 
 // runs in the background to find and delete expired keys
