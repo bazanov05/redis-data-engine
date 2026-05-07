@@ -123,7 +123,7 @@ Database::~Database(void){
     }
 
     // final saving before stopping the server
-    this -> background_save();
+    this -> save_to_file();
 }
 
 // runs in the background to find and delete expired keys
