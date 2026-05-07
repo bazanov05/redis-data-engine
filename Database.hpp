@@ -10,6 +10,7 @@
 #include <variant>
 #include <deque>
 #include <unordered_map>
+#include <atomic>   // to prevent data races with is_dirty flag
 
 
 // class, which contains allowed options for data type of value
@@ -46,7 +47,7 @@ class Database{
     std::size_t current_bucket; // current bucket in hash map, where our cleanup thread was cleaning lately
 
 
-    long long is_dirty;     // a flag that specifies whether the database needs to be saved based on recent actions
+    std::atomic<long long> is_dirty;     // a flag that specifies whether the database needs to be saved based on recent actions
     std::thread save_db_to_binary_file; // thread which wakes up every 60 sec and saves the db to binary file
     void background_save(void);     // private fuction which provides the saving to db
     void save_to_file(void);    // will be used in the fuction above and in the destructor as it is not relying on shoud_stop flag
