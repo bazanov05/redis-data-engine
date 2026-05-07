@@ -12,6 +12,8 @@ void Database::set(const std::string& key, const std::string& value) {
     newValue.type = DataType::String;   // it must have DataType::
     newValue.has_expiration = false;
 
+    this -> is_dirty++;
+
     // Overwriting with a new DbValue ensures that has_expiration resets to false
     this->db[key] = newValue;
 }
@@ -58,6 +60,8 @@ long long Database::incr(const std::string& key){
 
         this->db[key] = newValue;
 
+        this -> is_dirty++;
+
         return 1;
     }
 
@@ -73,6 +77,9 @@ long long Database::incr(const std::string& key){
 
         // set a new value but save the ttl
         elem -> second.value = std::to_string(elem_value);
+
+        this -> is_dirty++;
+
         return elem_value;
     }
     catch (const std::exception&) {

@@ -19,6 +19,8 @@ std::size_t Database::hset(const std::string& key, const std::string& field, con
 
         this -> db[key] = newValue;
 
+        this -> is_dirty++;
+
         return 1;
     }
 
@@ -31,6 +33,8 @@ std::size_t Database::hset(const std::string& key, const std::string& field, con
     auto& hash = std::get<std::unordered_map<std::string, std::string>>(this -> db[key].value);
     bool is_new_field = (hash.find(field) == hash.end());
     hash[field] = value;
+
+    this -> is_dirty++;
 
     return is_new_field ? 1 : 0;
 }
@@ -79,6 +83,8 @@ bool Database::hdel(const std::string& key, const std::string& field){
 
     // erase() returns the num of deleted keys - so 1 or 0 which is ideal for bool type
     bool is_deleted =  hash.erase(field);
+
+    this -> is_dirty++;
 
     // if after the deleting the field hash becomes empty - delete this key form db
     if(hash.empty()){
@@ -178,6 +184,9 @@ long long Database::hincrby(const std::string& key, const std::string& field, co
         newValue.type = DataType::Hash;
 
         this->db[key] = newValue;
+
+        this -> is_dirty++;
+
         return increment;
     }
 
@@ -200,6 +209,7 @@ long long Database::hincrby(const std::string& key, const std::string& field, co
 
     current_val += increment;
     hashmap[field] = std::to_string(current_val);
+    this -> is_dirty++;
 
     return current_val;
 }

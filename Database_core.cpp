@@ -6,6 +6,7 @@ std::unordered_map<std::string, DbValue>::iterator Database::get_valid_item(cons
     auto it = this->db.find(key);
     if (it != this->db.end() && it -> second.has_expiration && it -> second.expires_at <= std::chrono::steady_clock::now()) {
         this -> db.erase(it);
+        this -> is_dirty++;
         return this -> db.end();
     }
     return it;
@@ -17,6 +18,7 @@ bool Database::del(const std::string& key){
 
     // erase() returns the num of keys, which were erased
     bool is_erased = this -> db.erase(key);
+    this -> is_dirty++;
 
     return is_erased;
 }
@@ -51,6 +53,7 @@ std::vector<std::string> Database::keys(void){
         if(elem -> second.has_expiration && elem -> second.expires_at <= std::chrono::steady_clock::now()){
             // erase returns the iterator to the next element
             elem = this -> db.erase(elem);
+            this -> is_dirty++;
         }
         else{
             result.push_back(elem -> first);
@@ -98,6 +101,7 @@ bool Database::expire(const std::string& key, long long seconds){
 
     elem -> second.has_expiration = true;
     elem -> second.expires_at = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
+    this -> is_dirty++;
 
     return true;
 }
@@ -201,6 +205,7 @@ void Database::background_cleanup(void){
             // delete the expired keys
             for(const std::string& key : keys_to_delete){
                 this -> db.erase(key);
+                this -> is_dirty++;
             }
 
         }while(expired_count >= limit_of_expired_keys);

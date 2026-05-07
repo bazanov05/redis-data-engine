@@ -21,6 +21,9 @@ std::size_t Database::push_internal(const std::string& key, const std::string& v
         newValue.has_expiration = false;
 
         this -> db[key] = newValue;
+
+        this -> is_dirty++;
+
         return 1;
     }
 
@@ -36,6 +39,8 @@ std::size_t Database::push_internal(const std::string& key, const std::string& v
     } else {
         deq.push_back(value);
     }
+
+    this -> is_dirty++;
 
     return deq.size();
 }
@@ -96,6 +101,8 @@ std::string Database::pop_internal(const std::string& key, bool is_left) {
 
     auto& deq = std::get<std::deque<std::string>>(elem->second.value);
     std::string value;
+
+    this -> is_dirty++;
 
     if (is_left) {
         value = deq.front();
@@ -233,6 +240,8 @@ void Database::lset(const std::string& key, long long index, const std::string& 
         throw std::out_of_range("index out of range");
     }
 
+    this -> is_dirty++;
+
     deq[index] = new_value;
 }
 
@@ -263,6 +272,7 @@ std::size_t Database::lrem(const std::string& key, const std::string& pattern){
         if(*it == pattern){
             it = deq.erase(it);     // erase() returns next elem
             deleted++;
+            this -> is_dirty++;
         }
         else{
             it++;
@@ -272,6 +282,7 @@ std::size_t Database::lrem(const std::string& key, const std::string& pattern){
     // if after deleting deque became emtpy - delete it from db
     if (deq.empty()) {
         this->db.erase(elem);
+        this -> is_dirty++;
     }
 
     return deleted;
