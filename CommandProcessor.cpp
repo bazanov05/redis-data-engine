@@ -488,6 +488,16 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "save" || cmd == "SAVE"){
+        try{
+            this -> db.save();
+            return "+OK";
+        }
+        catch(std::exception&){
+            return "-ERR could not save the current db state";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
