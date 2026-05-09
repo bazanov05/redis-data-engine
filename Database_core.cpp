@@ -432,3 +432,10 @@ std::size_t Database::size(void){
     std::lock_guard<std::mutex> lock(this->db_mutex);
     return this->db.size();
 }
+
+// removes all keys from the database and increments the dirty flag
+void Database::flush(void){
+    std::lock_guard<std::mutex> lock(this->db_mutex);
+    this->db.clear();
+    this->is_dirty++;
+}
