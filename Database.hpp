@@ -51,6 +51,9 @@ class Database{
     std::thread save_db_to_binary_file; // thread which wakes up every 60 sec and saves the db to binary file
     void background_save(void);     // private fuction which provides the saving to db
     void save_to_file(void);    // will be used in the fuction above and in the destructor as it is not relying on shoud_stop flag
+
+    void read_from_file(void);  // private function which is called in constructor to recreate the db from binary file
+
     // acts as a lock for the 'db' map
     // it prevents race conditions by ensuring that the main server thread
     // and the background cleanup thread cannot modify the map at the same time

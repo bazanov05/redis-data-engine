@@ -107,6 +107,8 @@ bool Database::expire(const std::string& key, long long seconds){
 }
 
 Database::Database(void): should_stop(false), current_bucket(0), is_dirty(0) {
+    this -> read_from_file();   // reconstruct database from dysk to RAM
+
     this -> background_thread = std::thread(&Database::background_cleanup, this);
     this -> save_db_to_binary_file = std::thread(&Database::background_save, this);
 }
@@ -312,4 +314,106 @@ void Database::save_to_file(void){
 
 
     ofs.close();
+}
+
+// opens "database.rdb" and reconstructs the database state in RAM
+// reads keys and values sequentially using the same binary format as save_to_file
+// restores expiration points by adding saved offsets to the current steady_clock
+// populates the internal map before background threads start processing
+void Database::read_from_file(void){
+    std::ifstream ifs("database.rdb", std::ios::binary);
+
+    if(!ifs.is_open()){
+        return;
+    }
+
+    std::size_t key_size;
+
+    // read as long as there is a key_size in the binary file
+    while (ifs.read(reinterpret_cast<char*>(&key_size), sizeof(key_size))){
+        DbValue dbVal;
+
+        std::string key;
+        key.resize(key_size);   // to reserve exasct amount of bytes in memory
+        ifs.read(reinterpret_cast<char*>(&key[0]), key_size);
+
+        int data_type;
+        ifs.read(reinterpret_cast<char*>(&data_type), sizeof(data_type));
+
+        bool has_exp;
+        ifs.read(reinterpret_cast<char*>(&has_exp), sizeof(has_exp));
+        dbVal.has_expiration = has_exp;
+
+        long long time_left = -1;
+
+        // if key has expiration - recreate it using now()
+        if(has_exp){
+            ifs.read(reinterpret_cast<char*>(&time_left), sizeof(time_left));
+            dbVal.expires_at = std::chrono::steady_clock::now() + std::chrono::seconds(time_left);
+        }
+
+        // 0 - string, 1 - list, 2 - hashmap , as it was in enum class
+        switch (data_type){
+        case 0: {
+            std::size_t str_len;
+            ifs.read(reinterpret_cast<char *>(&str_len), sizeof(str_len));
+            std::string str;
+            str.resize(str_len);
+            ifs.read(reinterpret_cast<char*>(&str[0]), str_len);
+            dbVal.type = DataType::String;
+            dbVal.value = str;
+
+            break;
+        }
+        case 1: {
+            std::size_t deq_size;
+            ifs.read(reinterpret_cast<char*>(&deq_size), sizeof(deq_size));
+            std::deque<std::string> deq;
+            for(std::size_t i = 0; i < deq_size; i++){
+                std::size_t str_len;
+                ifs.read(reinterpret_cast<char *>(&str_len), sizeof(str_len));
+                std::string str;
+                str.resize(str_len);
+                ifs.read(reinterpret_cast<char*>(&str[0]), str_len);
+                deq.push_back(str);
+            }
+
+            dbVal.type = DataType::List;
+            dbVal.value = deq;
+
+            break;
+        }
+
+        case 2: {
+            std::size_t hashmap_size;
+            ifs.read(reinterpret_cast<char*>(&hashmap_size), sizeof(hashmap_size));
+            std::unordered_map<std::string, std::string> hashmap;
+            for(std::size_t i = 0; i < hashmap_size; i++){
+                std::size_t f_len;
+                ifs.read(reinterpret_cast<char *>(&f_len), sizeof(f_len));
+                std::string field;
+                field.resize(f_len);
+                ifs.read(reinterpret_cast<char*>(&field[0]), f_len);
+
+                std::size_t val_len;
+                ifs.read(reinterpret_cast<char *>(&val_len), sizeof(val_len));
+                std::string val;
+                val.resize(val_len);
+                ifs.read(reinterpret_cast<char*>(&val[0]), val_len);
+
+                hashmap[field] = val;
+            }
+
+            dbVal.type = DataType::Hash;
+            dbVal.value = hashmap;
+
+            break;
+        }
+        default:
+            break;
+        }
+
+        this -> db[key] = dbVal;
+    }
+
 }
