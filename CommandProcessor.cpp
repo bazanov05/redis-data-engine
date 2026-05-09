@@ -489,6 +489,10 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
     }
 
     if(cmd == "save" || cmd == "SAVE"){
+        // save
+        if(command.size() != 1){
+            return "-ERR wrong number of arguments for 'save' command\r\n";
+        }
         try{
             this -> db.save();
             return "+OK\r\n";
@@ -499,6 +503,10 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
     }
 
     if(cmd == "dbsize" || cmd == "DBSIZE"){
+        // dbsize
+        if(command.size() != 1){
+            return "-ERR wrong number of arguments for 'dbsize' command\r\n";
+        }
         try{
             std::size_t db_size = this -> db.size();
             return ":" + std::to_string(db_size) + "\r\n";
@@ -509,6 +517,10 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
     }
 
     if(cmd == "flushdb" || cmd == "FLUSHDB"){
+        // flushdb
+        if(command.size() != 1){
+            return "-ERR wrong number of arguments for 'flushdb' command\r\n";
+        }
         try{
             this -> db.flush();
             return "+OK\r\n";
