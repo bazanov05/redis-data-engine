@@ -508,6 +508,16 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "flushdb" || cmd == "FLUSHDB"){
+        try{
+            this -> db.flush();
+            return "+OK\r\n";
+        }
+        catch(std::exception&){
+            return "-ERR could not flush the db\r\n";
+        }
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
