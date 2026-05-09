@@ -417,3 +417,10 @@ void Database::read_from_file(void){
     }
 
 }
+
+// manually triggers an immediate database snapshot to "database.rdb"
+// locks the database to ensure a consistent point-in-time state
+// intended for administrative use or forcing persistence between auto-save intervals
+void Database::save(void){
+    this -> save_to_file();
+}
