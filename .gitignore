@@ -36,3 +36,5 @@ Thumbs.db
 *.suo
 *.user
 *.sln
+redis_server
+database.rdb
