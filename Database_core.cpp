@@ -312,7 +312,7 @@ void Database::save_to_file(void){
         }
     }
 
-
+    this -> is_dirty = 0;
     ofs.close();
 }
 
@@ -421,10 +421,8 @@ void Database::read_from_file(void){
 // manually triggers an immediate database snapshot to "database.rdb"
 // locks the database to ensure a consistent point-in-time state
 // intended for administrative use or forcing persistence between auto-save intervals
-// resets the flag is_dirty
 void Database::save(void){
     this -> save_to_file();
-    this -> is_dirty = 0;
 }
 
 // returns the total number of keys currently stored in db
