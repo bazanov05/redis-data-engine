@@ -491,10 +491,20 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
     if(cmd == "save" || cmd == "SAVE"){
         try{
             this -> db.save();
-            return "+OK";
+            return "+OK\r\n";
         }
         catch(std::exception&){
-            return "-ERR could not save the current db state";
+            return "-ERR could not save the current db state\r\n";
+        }
+    }
+
+    if(cmd == "dbsize" || cmd == "DBSIZE"){
+        try{
+            std::size_t db_size = this -> db.size();
+            return ":" + std::to_string(db_size) + "\r\n";
+        }
+        catch(std::exception&){
+            return "-ERR there is no info about database size\r\n";
         }
     }
 
