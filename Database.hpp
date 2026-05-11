@@ -92,4 +92,5 @@ class Database{
     long long hincrby(const std::string& key, const std::string& field, const long long increment);
     void save(void);
     std::size_t size(void);
+    void flush(void);
 };
