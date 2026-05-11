@@ -11,6 +11,7 @@ void Database::set(const std::string& key, const std::string& value) {
     newValue.value = value;
     newValue.type = DataType::String;   // it must have DataType::
     newValue.has_expiration = false;
+    this -> update_last_accessed_time(newValue);
 
     this -> is_dirty++;
 
@@ -30,6 +31,8 @@ std::string Database::get(const std::string& key){
     // If the iterator hasn't reached the end of the map, it means it found a key
     if(item != this -> db.end()){
         if(item -> second.type == DataType::String){
+            this -> update_last_accessed_time(item -> second);
+
             // we need to get string from our variant
             //  because our function expects to return the string
             return std::get<std::string>(item -> second.value);
@@ -57,6 +60,7 @@ long long Database::incr(const std::string& key){
         newValue.value = "1";
         newValue.type = DataType::String;   // it must have DataType::
         newValue.has_expiration = false;
+        this -> update_last_accessed_time(newValue);
 
         this->db[key] = newValue;
 
@@ -79,6 +83,7 @@ long long Database::incr(const std::string& key){
         elem -> second.value = std::to_string(elem_value);
 
         this -> is_dirty++;
+        this -> update_last_accessed_time(elem -> second);
 
         return elem_value;
     }

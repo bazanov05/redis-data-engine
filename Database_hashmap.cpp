@@ -16,6 +16,7 @@ std::size_t Database::hset(const std::string& key, const std::string& field, con
         newValue.value = new_hashmap;
         newValue.type = DataType::Hash;
         newValue.has_expiration = false;
+        this -> update_last_accessed_time(newValue);
 
         this -> db[key] = newValue;
 
@@ -30,6 +31,7 @@ std::size_t Database::hset(const std::string& key, const std::string& field, con
     }
 
     // otherwise get the hashamp and add value to a field
+    this -> update_last_accessed_time(elem -> second);
     auto& hash = std::get<std::unordered_map<std::string, std::string>>(this -> db[key].value);
     bool is_new_field = (hash.find(field) == hash.end());
     hash[field] = value;
@@ -55,6 +57,7 @@ std::string Database::hget(const std::string& key, const std::string& field){
         throw std::invalid_argument("Operation against a key holding the wrong kind of value");
     }
 
+    this -> update_last_accessed_time(elem -> second);
     auto& hash = std::get<std::unordered_map<std::string, std::string>>(this -> db[key].value);
     auto it = hash.find(field);
 
@@ -90,6 +93,9 @@ bool Database::hdel(const std::string& key, const std::string& field){
     if(hash.empty()){
         this -> db.erase(elem);
     }
+    else{
+        this -> update_last_accessed_time(elem -> second);
+    }
 
     return is_deleted;
 }
@@ -110,6 +116,7 @@ std::vector<std::pair<std::string, std::string>> Database::hgetall(const std::st
         throw std::invalid_argument("Operation against a key holding the wrong kind of value");
     }
 
+    this -> update_last_accessed_time(elem -> second);
     auto& hashmap = std::get<std::unordered_map<std::string, std::string>>(elem -> second.value);
     std::vector<std::pair<std::string, std::string>> all_elements;
     all_elements.reserve(hashmap.size());
@@ -137,6 +144,7 @@ bool Database::hexists(const std::string& key, const std::string& field){
         throw std::invalid_argument("Operation against a key holding the wrong kind of value");
     }
 
+    this -> update_last_accessed_time(elem -> second);
     auto& hashmap = std::get<std::unordered_map<std::string, std::string>>(elem -> second.value);
 
     return hashmap.find(field) != hashmap.end();
@@ -158,6 +166,7 @@ long long Database::hlen(const std::string& key){
         throw std::invalid_argument("Operation against a key holding the wrong kind of value");
     }
 
+    this -> update_last_accessed_time(elem -> second);
     auto& hashmap = std::get<std::unordered_map<std::string, std::string>>(elem -> second.value);
 
     return hashmap.size();
@@ -182,6 +191,7 @@ long long Database::hincrby(const std::string& key, const std::string& field, co
         DbValue newValue;
         newValue.value = new_hash;
         newValue.type = DataType::Hash;
+        this -> update_last_accessed_time(newValue);
 
         this->db[key] = newValue;
 
@@ -210,6 +220,7 @@ long long Database::hincrby(const std::string& key, const std::string& field, co
     current_val += increment;
     hashmap[field] = std::to_string(current_val);
     this -> is_dirty++;
+    this -> update_last_accessed_time(elem -> second);
 
     return current_val;
 }

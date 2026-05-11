@@ -19,6 +19,7 @@ std::size_t Database::push_internal(const std::string& key, const std::string& v
         newValue.value = new_deque;
         newValue.type = DataType::List;
         newValue.has_expiration = false;
+        this -> update_last_accessed_time(newValue);
 
         this -> db[key] = newValue;
 
@@ -34,6 +35,7 @@ std::size_t Database::push_internal(const std::string& key, const std::string& v
 
     // otherwise get the value and push the new element to it
     auto& deq = std::get<std::deque<std::string>>(elem->second.value);
+    this -> update_last_accessed_time(elem -> second);
     if (is_left) {
         deq.push_front(value);
     } else {
@@ -79,6 +81,7 @@ std::size_t Database::llen(const std::string& key){
     if(elem -> second.type != DataType::List){
         throw std::invalid_argument("Operation against a key holding the wrong kind of value");
     }
+    this -> update_last_accessed_time(elem -> second);
 
     return std::get<std::deque<std::string>>(elem -> second.value).size();
 }
@@ -103,6 +106,7 @@ std::string Database::pop_internal(const std::string& key, bool is_left) {
     std::string value;
 
     this -> is_dirty++;
+    this -> update_last_accessed_time(elem -> second);
 
     if (is_left) {
         value = deq.front();
@@ -164,6 +168,7 @@ std::string Database::lindex(const std::string& key, long long index){
         return "";
     }
 
+    this -> update_last_accessed_time(elem -> second);
     return deq[index];
 }
 
@@ -203,6 +208,7 @@ std::vector<std::string> Database::lrange(const std::string& key, long long star
 
     // optimization: pre-allocate memory for the vector
     result.reserve(static_cast<std::size_t>(end - start + 1));
+    this -> update_last_accessed_time(elem -> second);
 
     for(long long i = start; i <= end; i++){
         result.push_back(deq[i]);
@@ -241,6 +247,7 @@ void Database::lset(const std::string& key, long long index, const std::string& 
     }
 
     this -> is_dirty++;
+    this -> update_last_accessed_time(elem -> second);
 
     deq[index] = new_value;
 }
@@ -278,6 +285,8 @@ std::size_t Database::lrem(const std::string& key, const std::string& pattern){
             it++;
         }
     }
+
+    this -> update_last_accessed_time(elem -> second);
 
     // if after deleting deque became emtpy - delete it from db
     if (deq.empty()) {

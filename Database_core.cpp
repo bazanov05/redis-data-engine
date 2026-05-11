@@ -32,6 +32,7 @@ bool Database::exists(const std::string& key){
 
     // check if the key is in db
     if(item != db.end()){
+        this -> update_last_accessed_time(item -> second);
         return true;
     }
     return false;
@@ -99,6 +100,7 @@ bool Database::expire(const std::string& key, long long seconds){
 
     if(elem == this -> db.end()) return false;
 
+    this -> update_last_accessed_time(elem -> second);
     elem -> second.has_expiration = true;
     elem -> second.expires_at = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
     this -> is_dirty++;
@@ -436,4 +438,10 @@ void Database::flush(void){
     std::lock_guard<std::mutex> lock(this->db_mutex);
     this->db.clear();
     this->is_dirty++;
+}
+
+// private helper function
+// which resets the accessed time to key in operations which change or use the key
+void Database::update_last_accessed_time(DbValue& key){
+    key.last_accessed = std::chrono::steady_clock::now();
 }

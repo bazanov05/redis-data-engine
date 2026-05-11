@@ -35,6 +35,7 @@ struct DbValue{
     DataType type;      // label that tells us which data type we contain
     bool has_expiration = false;
     std::chrono::steady_clock::time_point expires_at;
+    std::chrono::steady_clock::time_point last_accessed;    // to track the time for LRU logic
 };
 
 class Database{
@@ -60,6 +61,7 @@ class Database{
     std::mutex db_mutex;
 
     std::unordered_map<std::string, DbValue>::iterator get_valid_item(const std::string& key);
+    void update_last_accessed_time(DbValue& key);
     std::size_t push_internal(const std::string& key, const std::string& value, bool is_left);
     std::string pop_internal(const std::string& key, bool is_left);
 
