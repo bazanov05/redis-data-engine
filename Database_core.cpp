@@ -445,3 +445,57 @@ void Database::flush(void){
 void Database::update_last_accessed_time(DbValue& key){
     key.last_accessed = std::chrono::steady_clock::now();
 }
+
+// prevents database memory exhaustion by evicting the oldest sampled key when MAX_KEYS is reached
+// implements an approximated LRU strategy by sampling KEYS_TO_CHECK elements from hash map buckets
+// iterates through buckets using current_bucket to avoid full-scan performance hits
+// identifies the candidate with the minimum last_accessed timestamp and removes it from memory
+void Database::evict_if_needed(void){
+    // if the limit is not reached - leave the function
+    if(this -> db.size() < this -> MAX_KEYS){
+        return;
+    }
+
+    // reset current_bucket if the end of db is reached
+    if(this -> current_bucket >= this -> db.bucket_count()){
+        this -> current_bucket = 0;
+    }
+
+    std::chrono::steady_clock::time_point min_time = std::chrono::steady_clock::time_point::max();
+    std::string key_to_delete = "";
+    std::size_t keys_checked = 0;
+    auto last_it = this -> db.begin(this -> current_bucket);
+
+    while(keys_checked < this -> KEYS_TO_CHECK){
+        // if we have reached the end of current bucket - check if it was the last bucker in db
+        // if yes - reset it to 0
+        // otherwise - increment it
+        if(last_it == this -> db.end(this -> current_bucket)){
+            if(this -> current_bucket < this -> db.bucket_count() - 1){
+                this -> current_bucket++;
+            }
+            else{
+                this -> current_bucket = 0;
+            }
+
+            last_it = this->db.begin(this->current_bucket);
+            continue;
+        }
+
+        if(last_it -> second.last_accessed < min_time){
+            min_time = last_it -> second.last_accessed;
+            key_to_delete = last_it -> first;
+        }
+
+        keys_checked++;
+        last_it++;
+    }
+
+    // it is actually almost imposible because this function is called when db has >= 1000 keys
+    // but still check the condition when the min key was not found
+    if(!key_to_delete.empty()){
+    this -> db.erase(key_to_delete);
+    this -> is_dirty++;
+    }
+
+}

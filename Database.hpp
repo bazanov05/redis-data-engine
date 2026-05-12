@@ -55,6 +55,10 @@ class Database{
 
     void read_from_file(void);  // private function which is called in constructor to recreate the db from binary file
 
+    static const std::size_t MAX_KEYS = 1000;   // the limit of keys which our db can contain
+    static const std::size_t KEYS_TO_CHECK = 5; // num of keys to draw and check
+    void evict_if_needed(void);     // deletes keys if the limit is reached using LRU logic
+
     // acts as a lock for the 'db' map
     // it prevents race conditions by ensuring that the main server thread
     // and the background cleanup thread cannot modify the map at the same time
