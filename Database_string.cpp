@@ -7,6 +7,7 @@ void Database::set(const std::string& key, const std::string& value) {
     // prevents deadlocks as it is destroyed even in exceptions
     std::lock_guard<std::mutex> lock(this -> db_mutex);
 
+    this -> evict_if_needed();  // check if the limit is reached
     DbValue newValue;
     newValue.value = value;
     newValue.type = DataType::String;   // it must have DataType::
@@ -56,6 +57,8 @@ long long Database::incr(const std::string& key){
 
     // if key was not found or was erased - add it to db with value 1 and with no exparation time
     if(elem == this -> db.end()){
+        this -> evict_if_needed();  // check if the limit is reached
+
         DbValue newValue;
         newValue.value = "1";
         newValue.type = DataType::String;   // it must have DataType::

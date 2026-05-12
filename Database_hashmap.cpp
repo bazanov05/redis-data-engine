@@ -9,6 +9,7 @@ std::size_t Database::hset(const std::string& key, const std::string& field, con
 
     // if the hashmap is not found - create a new one
     if(elem == this -> db.end()){
+        this -> evict_if_needed();  // check if the limit is reached
         std::unordered_map<std::string, std::string> new_hashmap;
         new_hashmap[field] = value;
 
@@ -185,6 +186,7 @@ long long Database::hincrby(const std::string& key, const std::string& field, co
 
     // it the key does not exist - add a new hashmap at it with the field with value of increment
     if(elem == this -> db.end()){
+        this -> evict_if_needed();  // check if the limit is reached
         std::unordered_map<std::string, std::string> new_hash;
         new_hash[field] = std::to_string(increment);
 

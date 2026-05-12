@@ -8,6 +8,7 @@ std::size_t Database::push_internal(const std::string& key, const std::string& v
 
     // if the key was erased or was not found - set new deque and return 1
     if (elem == this -> db.end()) {
+        this -> evict_if_needed();  // check if the limit is reached
         std::deque<std::string> new_deque;
         if (is_left) {
             new_deque.push_front(value);
