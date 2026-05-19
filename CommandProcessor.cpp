@@ -1,4 +1,6 @@
 #include "CommandProcessor.hpp"
+#include <algorithm>
+#include <cctype>
 
 std::string CommandProcessor::execute(const std::vector<std::string>& command) {
     // Check if the command vector is empty to prevent crashes
@@ -7,14 +9,15 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
     }
 
     // The first element is always the command name
-    const std::string cmd = command[0];
+    std::string cmd = command[0];
+    std::transform(cmd.begin(), cmd.end(), cmd.begin(), ::toupper); // chnage to upper to delete double ifs
 
     // Handle PING command for connectivity testing
-    if (cmd == "PING" || cmd == "ping") {
+    if (cmd == "PING") {
         return "+PONG\r\n";
     }
 
-    if(cmd == "SET" || cmd == "set"){
+    if(cmd == "SET"){
 
         // SET command requires 3 arguments
         if(command.size() != 3){
@@ -26,7 +29,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         return "+OK\r\n";
     }
 
-    if(cmd == "GET" || cmd == "get"){
+    if(cmd == "GET"){
         // GET command requires 2 arguments
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'get' command\r\n";
@@ -46,7 +49,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "del" || cmd == "DEL"){
+    if(cmd == "DEL"){
         // DEL requires at least one key
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'del' command\r\n";
@@ -61,7 +64,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         return ":0\r\n";
     }
 
-    if(cmd == "exists" || cmd == "EXISTS"){
+    if(cmd == "EXISTS"){
         // EXISTS command requires two arguments
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'exists' command\r\n";
@@ -77,7 +80,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         return ":0\r\n";
     }
 
-    if(cmd == "incr" || cmd == "INCR"){
+    if(cmd == "INCR"){
         // INCR command requires two arguments
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'incr' command\r\n";
@@ -100,7 +103,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "keys" || cmd == "KEYS"){
+    if(cmd == "KEYS"){
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'keys' command\r\n";
         }
@@ -124,7 +127,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
 
     }
 
-    if(cmd == "ttl" || cmd == "TTL"){
+    if(cmd == "TTL"){
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'ttl' command\r\n";
         }
@@ -140,7 +143,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         return ":" + this -> db.ttl(key) + "\r\n";
     }
 
-    if(cmd == "expire" || cmd == "EXPIRE"){
+    if(cmd == "EXPIRE"){
         // validate arguments: EXPIRE key seconds
         if(command.size() != 3){
             return "-ERR wrong number of arguments for 'expire' command\r\n";
@@ -164,7 +167,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
 
     }
 
-    if(cmd == "lpush" || cmd == "LPUSH"){
+    if(cmd == "LPUSH"){
         // LPUSH command requires 3 args - lpush key value
         if(command.size() != 3){
             return "-ERR wrong number of arguments for 'lpush' command\r\n";
@@ -179,7 +182,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "rpush" || cmd == "RPUSH"){
+    if(cmd == "RPUSH"){
         // RPUSH command requires 3 args - rpush key value
         if(command.size() != 3){
             return "-ERR wrong number of arguments for 'rpush' command\r\n";
@@ -194,7 +197,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "llen" || cmd == "LLEN"){
+    if(cmd == "LLEN"){
         // LLEN command requires 2 args - llen key
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'llen' command\r\n";
@@ -209,7 +212,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "lpop" || cmd == "LPOP"){
+    if(cmd == "LPOP"){
         // lpop key
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'lpop' command\r\n";
@@ -231,7 +234,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "rpop" || cmd == "RPOP"){
+    if(cmd == "RPOP"){
         // rpop key
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'rpop' command\r\n";
@@ -251,7 +254,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "lindex" || cmd == "LINDEX"){
+    if(cmd == "LINDEX"){
         // lindex key index
         if(command.size() !=3){
             return "-ERR wrong number of arguments for 'lindex' command\r\n";
@@ -281,7 +284,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "lrange" || cmd == "LRANGE"){
+    if(cmd == "LRANGE"){
         // lrange key start end
         if(command.size() != 4){
             return "-ERR wrong number of arguments for 'lrange' command\r\n";
@@ -319,7 +322,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "lset" || cmd == "LSET"){
+    if(cmd == "LSET"){
         // lset key index new_value
         if(command.size() != 4){
             return "-ERR wrong number of arguments for 'lset' command\r\n";
@@ -344,7 +347,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "lrem" || cmd == "LREM"){
+    if(cmd == "LREM"){
         // lrem key pattern
         if(command.size() != 3){
             return "-ERR wrong number of arguments for 'lrem' command\r\n";
@@ -358,7 +361,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "hset" || cmd == "HSET"){
+    if(cmd == "HSET"){
         // hset key field value
         if(command.size() != 4){
             return "-ERR wrong number of arguments for 'hset' command\r\n";
@@ -373,7 +376,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "hget" || cmd == "HGET"){
+    if(cmd == "HGET"){
         // hget key field
         if(command.size() != 3){
             return "-ERR wrong number of arguments for 'hget' command\r\n";
@@ -395,7 +398,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "hdel" || cmd == "HDEL"){
+    if(cmd == "HDEL"){
         // hdel key field
         if(command.size() != 3){
             return "-ERR wrong number of arguments for 'hdel' command\r\n";
@@ -410,7 +413,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "hgetall" || cmd == "HGETALL"){
+    if(cmd == "HGETALL"){
         // hgetall key
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'hgetall' command\r\n";
@@ -433,7 +436,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "hexists" || cmd == "HEXISTS"){
+    if(cmd == "HEXISTS"){
         // hexists key field
         if(command.size() != 3){
             return "-ERR wrong number of arguments for 'hexists' command\r\n";
@@ -448,7 +451,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "hlen" || cmd == "HLEN"){
+    if(cmd == "HLEN"){
         // hlen key
         if(command.size() != 2){
             return "-ERR wrong number of arguments for 'hlen' command\r\n";
@@ -463,7 +466,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "hincrby" || cmd == "HINCRBY"){
+    if(cmd == "HINCRBY"){
         // hincrby key field increment
         if(command.size() != 4){
             return "-ERR wrong number of arguments for 'hincrby' command\r\n";
@@ -488,7 +491,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "save" || cmd == "SAVE"){
+    if(cmd == "SAVE"){
         // save
         if(command.size() != 1){
             return "-ERR wrong number of arguments for 'save' command\r\n";
@@ -502,7 +505,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "dbsize" || cmd == "DBSIZE"){
+    if(cmd == "DBSIZE"){
         // dbsize
         if(command.size() != 1){
             return "-ERR wrong number of arguments for 'dbsize' command\r\n";
@@ -516,7 +519,7 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
-    if(cmd == "flushdb" || cmd == "FLUSHDB"){
+    if(cmd == "FLUSHDB"){
         // flushdb
         if(command.size() != 1){
             return "-ERR wrong number of arguments for 'flushdb' command\r\n";
