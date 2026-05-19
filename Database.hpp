@@ -12,6 +12,7 @@
 #include <unordered_map>
 #include <atomic>   // to prevent data races with is_dirty flag
 #include <fstream>  // to save db to file
+#include <optional> // for get the diff when the key does not exist and when the key is empty
 
 // class, which contains allowed options for data type of value
 enum class DataType{
@@ -100,4 +101,5 @@ class Database{
     std::size_t size(void);
     void flush(void);
     void mset(const std::vector<std::string>& keys, const std::size_t start_index = 1);
+    std::vector<std::optional<std::string>> mget(const std::vector<std::string>& keys, const std::size_t start_index = 1);
 };

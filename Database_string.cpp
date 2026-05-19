@@ -119,3 +119,39 @@ void Database::mset(const std::vector<std::string>& keys, const std::size_t star
     this -> is_dirty++;
 
 }
+
+// returns values for multiple string keys in one operation using std::optional to represent existence
+// uses lazy deletion via get_valid_item to handle expired keys
+// if a key does not exist or holds a non-string type, adds std::nullopt to results
+// if a key is valid, wraps its string value in std::optional to differentiate from non-existent states
+// updates last_accessed timestamp for each retrieved string key to maintain LRU accuracy
+// ensures atomic read by locking the database for the entire duration of the loop
+std::vector<std::optional<std::string>> Database::mget(const std::vector<std::string>& keys, const std::size_t start_index = 1){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    std::vector<std::optional<std::string>> values;
+    values.reserve(keys.size() - start_index);
+
+    for(std::size_t i = start_index; i < keys.size(); i++){
+        auto elem = get_valid_item(keys[i]);
+
+        // if the key is not found return null
+        if(elem == this -> db.end()){
+            values.push_back(std::nullopt);
+            continue;
+        }
+
+        // if data type is not string add null
+        if(elem -> second.type != DataType::String){
+            values.push_back(std::nullopt);
+            continue;
+        }
+
+        // get string from std::variant
+        auto& str = std::get<std::string>(elem -> second.value);
+        values.push_back(str);
+        update_last_accessed_time(elem -> second);  // update last accessed time if the key is found and is str
+    }
+
+    return values;
+}
