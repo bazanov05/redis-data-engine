@@ -94,3 +94,28 @@ long long Database::incr(const std::string& key){
         throw std::runtime_error("not an int");
     }
 }
+
+// sets multiple key-value pairs in the database as strings
+// for each key, any existing expiration time (TTL) is cleared
+// if a key already exists, its value is overwritten regardless of its previous data type
+// ensures the database does not exceed MAX_KEYS by calling eviction logic before adding new keys
+// updates the last accessed time for every newly created or modified key to support LRU
+void Database::mset(const std::vector<std::string>& keys, const std::size_t start_index){
+    std::lock_guard<std::mutex> lock(this -> db_mutex);
+
+    for(std::size_t i = start_index; i < keys.size() - 1; i+=2){
+        this -> evict_if_needed();  // check if the limit is reached
+
+        DbValue newValue;
+        newValue.value = keys[i + 1];
+        newValue.type = DataType::String;
+        newValue.has_expiration = false;
+        this -> update_last_accessed_time(newValue);
+
+        this -> db[keys[i]] = newValue;
+
+    }
+
+    this -> is_dirty++;
+
+}

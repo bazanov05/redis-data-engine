@@ -99,4 +99,5 @@ class Database{
     void save(void);
     std::size_t size(void);
     void flush(void);
+    void mset(const std::vector<std::string>& keys, const std::size_t start_index = 1);
 };
