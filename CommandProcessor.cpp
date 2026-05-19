@@ -544,6 +544,30 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         return "+OK\r\n";
     }
 
+    if(cmd == "MGET"){
+        // mget key1 ... key_n
+        if(command.size() < 2){
+            return "-ERR wrong number of arguments for 'mget' command\r\n";
+        }
+
+        std::vector<std::optional<std::string>> res = this -> db.mget(command, 1);
+
+        // array size
+        std::string response = "*" + std::to_string(res.size()) + "\r\n";
+
+        for (const auto& item : res) {
+            if (!item.has_value()) {
+                // if it is nullopt - send Null Bulk to RESP
+                response += "$-1\r\n";
+            } else {
+                // if the value exists - send it, even it is empty
+                response += "$" + std::to_string(item->length()) + "\r\n" + *item + "\r\n";
+            }
+        }
+
+        return response;
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
