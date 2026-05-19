@@ -533,6 +533,17 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         }
     }
 
+    if(cmd == "MSET"){
+        // mset key1 value1 ... key_n value_n
+        if(command.size() % 2 != 1){
+            return "-ERR wrong number of arguments for 'mset' command\r\n";
+        }
+
+        this -> db.mset(command, 1);
+
+        return "+OK\r\n";
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
