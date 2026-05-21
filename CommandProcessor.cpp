@@ -568,6 +568,17 @@ std::string CommandProcessor::execute(const std::vector<std::string>& command) {
         return response;
     }
 
+    if(cmd == "TYPE"){
+        // type key
+        if(command.size() != 2){
+            return "-ERR wrong number of arguments for 'type' command\r\n";
+        }
+
+        std::string type = this -> db.type(command[1]);
+
+        return "+" + type + "\r\n";
+    }
+
     // Default response for unimplemented or unknown commands
     return "-ERR command not implemented yet\r\n";
 }
