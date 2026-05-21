@@ -499,3 +499,34 @@ void Database::evict_if_needed(void){
     }
 
 }
+
+// returns the string representation of the data type stored at key
+// uses lazy deletion via get_valid_item to handle expired keys
+// returns "none" if the key does not exist or has expired
+// updates the last_accessed timestamp to keep the key alive in LRU eviction
+std::string Database::type(const std::string& key){
+    std::lock_guard<std::mutex> lock(this->db_mutex);
+
+    auto elem = get_valid_item(key);
+
+    // if key is not found return "none"
+    if(elem == this -> db.end()){
+        return "none";
+    }
+
+    // if the key exists - update his last access time
+    update_last_accessed_time(elem -> second);
+
+    // return key's data type
+    switch (elem -> second.type)
+    {
+    case DataType::String:
+        return "string";
+    case DataType::List:
+        return "list";
+    case DataType::Hash:
+        return "hash";
+    default:
+        return "none";
+    }
+}

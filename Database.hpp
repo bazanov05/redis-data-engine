@@ -102,4 +102,5 @@ class Database{
     void flush(void);
     void mset(const std::vector<std::string>& keys, const std::size_t start_index = 1);
     std::vector<std::optional<std::string>> mget(const std::vector<std::string>& keys, const std::size_t start_index = 1);
+    std::string type(const std::string& key);
 };
